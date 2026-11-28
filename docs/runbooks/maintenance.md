@@ -128,6 +128,7 @@ Dependabot の pip の PR（毎週の版の更新と、脆弱性の修正版を�
 | `tool_input` | `{"file_path": "<絶対パス>"}` がそのまま入る。`mcp_server` は `{"name": "plugin:workbook-intake:xlide", "source": "plugin"}` |
 | `session_id` | サブエージェントとメインの会話で同じ |
 | `${WORKBOOK_INTAKE_DIR:-~/workbook-intake}` | 展開される（`xlide_doctor` の `workspace_roots` で見る） |
+| プロジェクトの `.claude/settings.local.json` の `env` の `WORKBOOK_INTAKE_DIR` | ユーザー設定の `env` より優先され、Bash・フック・プロジェクトとプラグインの `.mcp.json` に届く（2026-11-27、Claude Code 2.1.332。[kado-ta/dotfiles#161](https://github.com/kado-ta/dotfiles/pull/161) で確かめた）。通常のターミナルで `pgrep -fl 'xlide-mcp.*--read-only'` を実行し、`--root` で見る。README の「別の受取用フォルダを使う」が頼る |
 | プロジェクトの同じコマンドの xlide | プラグインのものが重複として外される。`disabledMcpjsonServers: ["xlide"]` で戻る |
 | 読み込みの拒否の settings | `sandbox.filesystem.denyRead` だけだと Read ツールは読める。`Read(...)` の deny だけだと Read ツールも Bash の `ls` も止まる。README は両方を必須にする。どちらでも xlide は読める。`test -d` は見える |
 | `allowUnsandboxedCommands: false` | `dangerouslyDisableSandbox` 付きでも sandbox の中で動く（使った環境では、ふだんから無効だったため、この設定の効果とは言い切れない） |

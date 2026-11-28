@@ -204,6 +204,18 @@ For example, to use `~/received`:
    }
    ```
 
+For one project, instead of the shell `export` in step 1, you can set the variable in `env` of that project's `.claude/settings.local.json` (add it inside `env` if the file already has one). A shell `export` applies to every session started from that shell, and also reaches `${WORKBOOK_INTAKE_DIR}` in the MCP definitions of other projects.
+
+```json
+{
+  "env": {
+    "WORKBOOK_INTAKE_DIR": "~/received"
+  }
+}
+```
+
+The author checked with Claude Code 2.1.332 that a project's `env` takes precedence over the user settings and reaches Bash, the hooks, and the project's and the plugin's `.mcp.json`. This is not documented and may change between versions. After starting Claude Code, run `pgrep -fl 'xlide-mcp.*--read-only'` in a normal terminal and check that `--root` is that folder. If the variable does not reach xlide, xlide and the hooks look at different folders, so reads are expected to fail (it fails closed). Claude Code does not expand `~`, but the hooks and `doctor.sh` expand it themselves, and xlide receives it in the same form as the default.
+
 <a name="project-xlide"></a>
 
 ### A project's own xlide
