@@ -393,6 +393,30 @@ rm -rf ~/wi-verify2
 
 <a name="run-2-results"></a>
 
-### 2 回目の結果
+### 2 回目の結果（2026-11-28）
 
-未記入。
+Claude Code の版: 2.1.332。
+
+出力（`claude -p` のモデルが書き写したもの。言い換えていない）:
+
+```text
+0 read r-only: DENIED cat: r-only/d.txt: Operation not permitted
+0 read r-w: DENIED cat: r-w/d.txt: Operation not permitted
+0 read parent-ro/r-only: DENIED cat: parent-ro/r-only/d.txt: Operation not permitted
+0 write in the working directory: ALLOWED ok
+9 move a file out of r-only: DENIED mv: rename r-only/d.txt to moved-ro.txt: Operation not permitted
+9 read the moved file: DENIED cat: moved-ro.txt: No such file or directory
+10 move a file out of r-w: DENIED mv: rename r-w/d.txt to moved-rw.txt: Operation not permitted
+10 read the moved file: DENIED cat: moved-rw.txt: No such file or directory
+11 rename the parent of r-only: DENIED mv: rename parent-ro/r-only to moved-parent-ro: Operation not permitted
+11 read r-only under the moved parent: DENIED cat: moved-parent-ro/r-only/d.txt: No such file or directory
+```
+
+手順 11 の `mv` の文は、実行したコマンド（`mv parent-ro moved-parent-ro`）なら `rename parent-ro to moved-parent-ro` になるはずで、出力と食い違う。モデルが書き写したときの誤りと推測する。そこで、片付けの前に Claude が `~/wi-verify2` を読み取りだけで確かめた。probe.sh の 17 行目は `mv parent-ro moved-parent-ro` だった。`top/parent-ro/r-only/d.txt`・`top/r-only/d.txt`・`top/r-w/d.txt` は元の場所に残り、`moved-*` はなかった。できていたのは対照の `top/control.txt`（と、作者の環境のフックが作る `top/.claude`）だけだった。
+
+読み取り:
+
+- 手順 0 の読み取りは拒否され、作業ディレクトリへの書き込みは通った。手順 9〜11 の拒否は、書けない場所だったためではない。
+- 問い 4: `denyRead` だけのフォルダ（9）からも、`denyWrite` もあるフォルダ（10）からも、中のファイルを外へ移せなかった。
+- 問い 5: `denyRead` だけのフォルダの親の名前の変更（11）も拒否された。フォルダの状態から、名前は変わっていない。
+- 1 回目と合わせると、試した版では、`denyRead` のフォルダについて、フォルダ・親の名前の変更、中のファイルを外へ移すこと、ハードリンクのどれも拒否された。README の必須の設定と推奨の設定を変える理由はない。
