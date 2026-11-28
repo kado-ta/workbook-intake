@@ -121,7 +121,7 @@ Dependabot の pip の PR（毎週の版の更新と、脆弱性の修正版を�
 
 `dev/probe/` のプラグインを使い、最初の調査（[research-plugin-behavior.md](../work/20261124_workbook-intake/research-plugin-behavior.md)）の項目を確かめ直す。手順は、その[付録](../work/20261124_workbook-intake/research-plugin-behavior.md#appendix-steps)を写して使う（通常のターミナルで行う。probe のプラグインは本物と同じ名前なので、本物を入れていない作業用のディレクトリで、`--scope local` で入れ、終わったら外す）。`dev/probe/workbook-intake/.mcp.json` の版は、本物の版にそろえておく。
 
-比べる値（2026-11-25、Claude Code 2.1.331 で確かめた値）:
+比べる値（行の中に日付と版を書いていないものは、2026-11-25 に Claude Code 2.1.331 で確かめた値。書いてある行は、その行の手順で確かめる）:
 
 | 項目 | 確かめた値 |
 | --- | --- |
@@ -135,6 +135,7 @@ Dependabot の pip の PR（毎週の版の更新と、脆弱性の修正版を�
 | プロジェクトの `.claude/settings.local.json` の `env` の `WORKBOOK_INTAKE_DIR` | ユーザー設定の `env` より優先され、Bash・フック・プロジェクトとプラグインの `.mcp.json` に届く（2026-11-27、Claude Code 2.1.332。[kado-ta/dotfiles#161](https://github.com/kado-ta/dotfiles/pull/161) で確かめた）。通常のターミナルで `pgrep -fl 'xlide-mcp.*--read-only'` を実行し、`--root` で見る。README の「別の受取用フォルダを使う」が頼る |
 | プロジェクトの同じコマンドの xlide | プラグインのものが重複として外される。`disabledMcpjsonServers: ["xlide"]` で戻る |
 | 読み込みの拒否の settings | `sandbox.filesystem.denyRead` だけだと Read ツールは読める。`Read(...)` の deny だけだと Read ツールも Bash の `ls` も止まる。README は両方を必須にする。どちらでも xlide は読める。`test -d` は見える |
+| 拒否したフォルダの名前の変更・ハードリンク・symlink | sandbox は、`denyRead` のフォルダの名前の変更（`denyWrite` がなくても）と、その親の名前の変更を拒否する。中のファイルのハードリンクも作らせない（フォルダの親で起動したセッションからも、リポジトリのルートで起動したセッションからも）。symlink 越しに書いた規則は、Bash にも Read ツールにも実体の場所で効く（2026-11-28、Claude Code 2.1.332。手順は [research-path-escape.md](../work/20261128_dotfiles-pr161-followup/research-path-escape.md)）。ドキュメントにあるのは symlink の扱いだけ。必須の設定の守りは、パスで当たる規則から外れられないことに頼る |
 | `allowUnsandboxedCommands: false` | `dangerouslyDisableSandbox` 付きでも sandbox の中で動く（使った環境では、ふだんから無効だったため、この設定の効果とは言い切れない） |
 | `${CLAUDE_PLUGIN_DATA}` | sandbox の Bash と Write ツールから書けない（dotfiles の環境） |
 | ローカルのディレクトリのマーケットプレイス | プラグインはキャッシュに写されず、その場所から動く |
