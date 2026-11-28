@@ -131,7 +131,7 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
 
 ### 固定を新しいコミットに動かす
 
-Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20261128_dotfiles-pr161-followup/research-plugin-update.md)）。settings の `ref` を変えると、Claude Code が取り直すまでのあいだ、マーケットプレイスは `claude plugin marketplace list` から消え、`claude plugin marketplace update` も `claude plugin update` も `not found` で失敗します。
+Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20261128_dotfiles-pr161-followup/research-plugin-update.md)）。試したのは、`--scope local` で入れた 1 つのプロジェクトの更新です。user スコープと、同じ版を複数のプロジェクトに入れた場合は試していません。settings の `ref` を変えると、Claude Code が取り直すまでのあいだ、マーケットプレイスは `claude plugin marketplace list` から消え、`claude plugin marketplace update` も `claude plugin update` も `not found` で失敗します。
 
 1. 版（`.claude-plugin/plugin.json` の `version`）が上がったコミットを選び、今の SHA からそのコミットまでの差分を読みます。版が同じなら、`ref` を動かしても更新されません（[公式ドキュメント](https://code.claude.com/docs/en/plugins/host-marketplace.md)）。
 2. `~/.claude/settings.json` の `ref` を、そのコミットの SHA（40 文字）にします。
@@ -175,8 +175,8 @@ Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20
 - `"sandbox": {"allowUnsandboxedCommands": false}`: Claude Code のドキュメントによると、sandbox の外でコマンドを動かす要求を、Claude Code が無視するようになります。自分の確認では、この設定の効果だけを切り分けられていません。
 - `"sandbox": {"failIfUnavailable": true}`: ドキュメントによると、sandbox が使えないとき、sandbox なしで動かさずに、Claude Code が起動を止めます。
 - `"sandbox": {"filesystem": {"denyWrite": ["~/workbook-intake"]}}`: sandbox の中のコマンドが、このフォルダに書けないようにします（`~` で起動したセッションで効きます）。
-- `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: どのツールにも、このフォルダを書き換えさせないようにします。ドキュメントによると、必須の設定の `Read(...)` の deny は、同じパスへの Edit・Write ツールの書き込みも止めますが、NotebookEdit は止めません。
-- uv の場所（`~/.cache/uv` と `~/.local/share/uv`）の `denyWrite` と `Edit(...)` の deny: xlide は、uv のキャッシュ（`~/.cache/uv`）にあるコードと、uv が入れる Python とツール（`~/.local/share/uv` の下）を、sandbox の外で、あなたの権限で動かします。`~` で起動したセッションでは、sandbox の中のコマンドと Edit・Write ツールがここに書けるので、両方で止めます。場所は `uv cache dir`、`uv python dir`、`uv tool dir` で確かめ、違えば（`UV_CACHE_DIR` などで変えられます）その場所に合わせてください。
+- `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: Claude の組み込みのファイル編集ツール（Edit・Write・NotebookEdit）に、このフォルダを書き換えさせないようにします。Bash は `denyWrite` が止め、MCP サーバーはどちらの規則も受けません。ドキュメントによると、必須の設定の `Read(...)` の deny は、同じパスへの Edit・Write ツールの書き込みも止めますが、NotebookEdit は止めません。
+- uv の場所（`~/.cache/uv` と `~/.local/share/uv`）の `denyWrite` と `Edit(...)` の deny: xlide は、uv のキャッシュ（`~/.cache/uv`）にあるコードと、uv が入れる Python とツール（`~/.local/share/uv` の下）を、sandbox の外で、あなたの権限で動かします。`~` で起動したセッションでは、sandbox の中のコマンドと Edit・Write ツールがここに書けるので、両方で止めます。場所は `uv cache dir`、`uv python dir`、`uv tool dir` で確かめ、違えば（`UV_CACHE_DIR` などで変えられます）その場所に合わせてください。`UV_CACHE_DIR`・`UV_PYTHON_INSTALL_DIR`・`UV_TOOL_DIR` は、sandbox から書ける場所（作業ディレクトリや `$TMPDIR`）に向けないでください。settings の `env` で向けると、プラグインの xlide にも届きます。
 
 まとめて足すときは、次のようになります（今の settings に足してください）。
 
@@ -228,6 +228,8 @@ Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20
      }
    }
    ```
+
+すでに使っているフォルダから移るときは、拒否を置き換えずに、下の「フォルダを変えるとき」の順で行います。
 
 1 つのプロジェクトで使うときは、手順 1 のシェルの `export` の代わりに、そのプロジェクトの `.claude/settings.local.json` の `env` に書けます（`env` がすでにあれば、その中に足します）。シェルの `export` は、そのシェルから起動したすべてのセッションに効き、ほかのプロジェクトの MCP の定義の `${WORKBOOK_INTAKE_DIR}` にも届きます。
 

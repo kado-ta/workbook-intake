@@ -127,7 +127,7 @@ Then run the `claude plugin install` command of the way you chose. See [plugin m
 
 ### Move the pin to a new commit
 
-These steps were checked with Claude Code 2.1.332 ([record](docs/work/20261128_dotfiles-pr161-followup/research-plugin-update.md), in Japanese). After you change `ref` in the settings, and until Claude Code fetches the marketplace again, the marketplace is missing from `claude plugin marketplace list`, and both `claude plugin marketplace update` and `claude plugin update` fail with `not found`.
+These steps were checked with Claude Code 2.1.332 ([record](docs/work/20261128_dotfiles-pr161-followup/research-plugin-update.md), in Japanese). The check updated one project installed with `--scope local`; user scope, and the same version installed in several projects, were not tried. After you change `ref` in the settings, and until Claude Code fetches the marketplace again, the marketplace is missing from `claude plugin marketplace list`, and both `claude plugin marketplace update` and `claude plugin update` fail with `not found`.
 
 1. Choose a commit whose version (`version` in `.claude-plugin/plugin.json`) went up, and read the diff from the current SHA to it. If the version is the same, moving `ref` does not update the plugin ([documentation](https://code.claude.com/docs/en/plugins/host-marketplace.md)).
 2. Set `ref` in `~/.claude/settings.json` to that commit's full 40-character SHA.
@@ -171,8 +171,8 @@ Add both to the settings file of the way you chose (`~/.claude/settings.json`, o
 - `"sandbox": {"allowUnsandboxedCommands": false}`: according to the Claude Code documentation, Claude Code then ignores requests to run a command outside the sandbox. I could not isolate its effect in my own check.
 - `"sandbox": {"failIfUnavailable": true}`: according to the documentation, Claude Code refuses to start when the sandbox is unavailable, instead of running unsandboxed.
 - `"sandbox": {"filesystem": {"denyWrite": ["~/workbook-intake"]}}`: keeps sandboxed commands from writing to the folder, which matters for sessions started from `~`.
-- `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: keeps every tool from changing the folder. According to the documentation, the `Read(...)` deny of the required settings also stops the Edit and Write tools on the same path, but not NotebookEdit.
-- `denyWrite` and `Edit(...)` denies for uv's locations (`~/.cache/uv` and `~/.local/share/uv`): xlide runs code from uv's cache (`~/.cache/uv`) and the Python and tools that uv installs (under `~/.local/share/uv`) outside the sandbox, with your privileges. In a session started from `~`, sandboxed commands and the Edit and Write tools can write there, so deny both. Check the locations with `uv cache dir`, `uv python dir` and `uv tool dir`; if they differ (`UV_CACHE_DIR` and similar can move them), use those paths instead.
+- `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: keeps Claude's built-in file-editing tools (Edit, Write and NotebookEdit) from changing the folder. Bash is stopped by `denyWrite`, and MCP servers are subject to neither rule. According to the documentation, the `Read(...)` deny of the required settings also stops the Edit and Write tools on the same path, but not NotebookEdit.
+- `denyWrite` and `Edit(...)` denies for uv's locations (`~/.cache/uv` and `~/.local/share/uv`): xlide runs code from uv's cache (`~/.cache/uv`) and the Python and tools that uv installs (under `~/.local/share/uv`) outside the sandbox, with your privileges. In a session started from `~`, sandboxed commands and the Edit and Write tools can write there, so deny both. Check the locations with `uv cache dir`, `uv python dir` and `uv tool dir`; if they differ (`UV_CACHE_DIR` and similar can move them), use those paths instead. Do not point `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR` or `UV_TOOL_DIR` at a place the sandbox can write to (the working directory or `$TMPDIR`); set in the `env` of a settings file, they also reach the plugin's xlide.
 
 To add them all at once (add them to your existing settings):
 
@@ -224,6 +224,8 @@ For example, to use `~/received`:
      }
    }
    ```
+
+When you move from a folder already in use, do not replace the denies; follow the order for changing the folder below.
 
 For one project, instead of the shell `export` in step 1, you can set the variable in `env` of that project's `.claude/settings.local.json` (add it inside `env` if the file already has one). A shell `export` applies to every session started from that shell, and also reaches `${WORKBOOK_INTAKE_DIR}` in the MCP definitions of other projects.
 

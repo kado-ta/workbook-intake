@@ -200,7 +200,7 @@ README に書く次の振る舞いは、公式ドキュメントに書かれて�
 
 ## ロールバック
 
-文書とテストと `.claude/settings.json` だけを変える。戻すときは、PR の merge commit を revert する。Task 1 だけを戻すと、このリポジトリのセッションで、プロジェクトの xlide がまた承認を求めるようになる。
+文書とテストと `.claude/settings.json` だけを変える。戻すときは、PR の merge commit を revert する。Task 1 だけを戻すと、このリポジトリのセッションで、プロジェクトの xlide がまた読み込まれうる。local の settings（`.claude/settings.local.json` の `enabledMcpjsonServers`）で承認していれば、承認を求めずに読み込まれる（`/review` の Red Team と敵対的レビューの指摘）。
 
 <a name="handoff"></a>
 

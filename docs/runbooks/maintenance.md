@@ -132,10 +132,10 @@ Dependabot の pip の PR（毎週の版の更新と、脆弱性の修正版を�
 | `tool_input` | `{"file_path": "<絶対パス>"}` がそのまま入る。`mcp_server` は `{"name": "plugin:workbook-intake:xlide", "source": "plugin"}` |
 | `session_id` | サブエージェントとメインの会話で同じ |
 | `${WORKBOOK_INTAKE_DIR:-~/workbook-intake}` | 展開される（`xlide_doctor` の `workspace_roots` で見る） |
-| プロジェクトの `.claude/settings.local.json` の `env` の `WORKBOOK_INTAKE_DIR` | ユーザー設定の `env` より優先され、Bash・フック・プロジェクトとプラグインの `.mcp.json` に届く（2026-11-27、Claude Code 2.1.332。[kado-ta/dotfiles#161](https://github.com/kado-ta/dotfiles/pull/161) で確かめた）。通常のターミナルで `pgrep -fl 'xlide-mcp.*--read-only'` を実行し、`--root` で見る。README の「別の受取用フォルダを使う」が頼る |
+| プロジェクトの `.claude/settings.local.json` の `env` の `WORKBOOK_INTAKE_DIR` | ユーザー設定の `env` より優先され、Bash・フック・プロジェクトとプラグインの `.mcp.json` に届く（2026-11-27、Claude Code 2.1.332。[kado-ta/dotfiles#161](https://github.com/kado-ta/dotfiles/pull/161) で確かめた）。プラグインの `.mcp.json` への届き方は、通常のターミナルで `pgrep -fl 'xlide-mcp.*--read-only'` を実行し、`--root` で見る。Bash への届き方は、スキルの最初の確かめで `doctor.sh` が出す `folder <パス>` の行で見る。README の「別の受取用フォルダを使う」が頼る |
 | プロジェクトの同じコマンドの xlide | プラグインのものが重複として外される。`disabledMcpjsonServers: ["xlide"]` で戻る |
 | 読み込みの拒否の settings | `sandbox.filesystem.denyRead` だけだと Read ツールは読める。`Read(...)` の deny だけだと Read ツールも Bash の `ls` も止まる。README は両方を必須にする。どちらでも xlide は読める。`test -d` は見える |
-| 拒否したフォルダの名前の変更・ハードリンク・symlink | sandbox は、`denyRead` のフォルダの名前の変更（`denyWrite` がなくても）と、その親の名前の変更を拒否する。中のファイルのハードリンクも作らせない（フォルダの親で起動したセッションからも、リポジトリのルートで起動したセッションからも）。symlink 越しに書いた規則は、Bash にも Read ツールにも実体の場所で効く（2026-11-28、Claude Code 2.1.332。手順は [research-path-escape.md](../work/20261128_dotfiles-pr161-followup/research-path-escape.md)）。ドキュメントにあるのは symlink の扱いだけ。必須の設定の守りは、パスで当たる規則から外れられないことに頼る |
+| 拒否したフォルダの名前の変更・ハードリンク・symlink | sandbox は、`denyRead` のフォルダの名前の変更（`denyWrite` がなくても）と、その親の名前の変更を拒否する（親を試したのは、`denyWrite` もあるフォルダだけ）。中のファイルを 1 つだけ外へ移すことは試していない。中のファイルのハードリンクも作らせない（フォルダの親で起動したセッションからも、リポジトリのルートで起動したセッションからも）。symlink 越しに書いた規則は、Bash にも Read ツールにも実体の場所で効く（2026-11-28、Claude Code 2.1.332。手順は [research-path-escape.md](../work/20261128_dotfiles-pr161-followup/research-path-escape.md)）。ドキュメントにあるのは symlink の扱いだけ。必須の設定の守りは、パスで当たる規則から外れられないことに頼る |
 | `allowUnsandboxedCommands: false` | `dangerouslyDisableSandbox` 付きでも sandbox の中で動く（使った環境では、ふだんから無効だったため、この設定の効果とは言い切れない） |
 | `${CLAUDE_PLUGIN_DATA}` | sandbox の Bash と Write ツールから書けない（dotfiles の環境） |
 | ローカルのディレクトリのマーケットプレイス | プラグインはキャッシュに写されず、その場所から動く |
