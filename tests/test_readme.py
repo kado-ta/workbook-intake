@@ -104,8 +104,21 @@ class ReadmeTest(unittest.TestCase):
         self.assertIn(RUNBOOK, JA)
         self.assertTrue((ROOT / RUNBOOK).is_file())
 
+    def test_relative_doc_links_resolve(self):
+        # Links between documents (the runbook to README.ja.md#pin-update, the READMEs to
+        # the work records) break silently when a file or an anchor is renamed.
+        link = re.compile(r"\]\(([^)#:\s]+\.md)(?:#([^)\s]+))?\)")
+        for name in ("README.md", "README.ja.md", RUNBOOK):
+            source = ROOT / name
+            for rel, anchor in link.findall(source.read_text(encoding="utf-8")):
+                target = source.parent / rel
+                self.assertTrue(target.is_file(), "%s -> %s" % (name, rel))
+                if anchor:
+                    self.assertIn('<a name="%s"></a>' % anchor, target.read_text(encoding="utf-8"),
+                                  "%s -> %s#%s" % (name, rel, anchor))
+
     def test_internal_anchors_exist_and_are_unique(self):
-        for name in ("README.ja.md", RUNBOOK):
+        for name in ("README.md", "README.ja.md", RUNBOOK):
             text = (ROOT / name).read_text(encoding="utf-8") if (ROOT / name).exists() else ""
             anchors = re.findall(r'<a name="([^"]+)"></a>', text)
             self.assertEqual(len(anchors), len(set(anchors)), name)
