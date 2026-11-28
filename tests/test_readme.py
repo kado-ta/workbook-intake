@@ -132,7 +132,7 @@ class ReadmeTest(unittest.TestCase):
         # The example shows the required settings after the folder change. Compare it with the
         # required-settings block with the paths changed, so a key added there later is caught
         # when the example is not updated. The example sits in a list item, so its fences are
-        # indented.
+        # indented. Compare the serialized forms: as dicts, a 0 in the example would equal false.
         def first_json(text, anchor):
             start = text.index('<a name="%s"></a>' % anchor)
             return re.findall(r"```json\n(.*?)\n\s*```", text[start:], flags=re.S)[0]
@@ -140,7 +140,8 @@ class ReadmeTest(unittest.TestCase):
         for name, text in (("README.md", EN), ("README.ja.md", JA)):
             required = first_json(text, "required-settings").replace("~/workbook-intake", "~/received")
             example = first_json(text, "another-folder")
-            self.assertEqual(json.loads(example), json.loads(required), name)
+            self.assertEqual(json.dumps(json.loads(example), sort_keys=True),
+                             json.dumps(json.loads(required), sort_keys=True), name)
 
     def test_install_names_both_scopes_and_files(self):
         for name, text in (("README.md", EN), ("README.ja.md", JA)):
