@@ -75,6 +75,16 @@ class ReadmeTest(unittest.TestCase):
             self.assertTrue(settings["sandbox"]["filesystem"]["denyRead"], name)
             self.assertTrue(settings["permissions"]["deny"], name)
 
+    def test_required_settings_turn_off_unsandboxed_retry(self):
+        # With the default true, Claude can retry a command outside the sandbox, and an allow
+        # rule, bypassPermissions or the auto mode classifier approves the retry with no prompt.
+        # A script that opens the folder does not name it, so the Read deny does not stop it.
+        for name, text in (("README.md", EN), ("README.ja.md", JA)):
+            start = text.index('<a name="required-settings"></a>')
+            blocks = re.findall(r"```json\n(.*?)\n```", text[start:], flags=re.S)
+            settings = json.loads(blocks[0])
+            self.assertIs(settings["sandbox"].get("allowUnsandboxedCommands"), False, name)
+
     def test_recommended_settings_example_guards_folder_and_uv(self):
         # The Read deny of the required settings already stops Edit and Write on the folder;
         # the Edit deny adds NotebookEdit. The uv locations hold code that xlide runs outside
