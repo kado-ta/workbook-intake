@@ -109,7 +109,11 @@ Dependabot の pip の PR（毎週の版の更新と、脆弱性の修正版を�
   gh api repos/kado-ta/workbook-intake/releases/tags/v<版> --jq '{tag_name, draft, immutable}'
   ```
 
-- [ ] 自分の settings の、マーケットプレイスの SHA の固定を、タグと同じコミットに更新する。
+- [ ] 自分の settings の、マーケットプレイスの SHA の固定を、タグと同じコミットに更新する。README の[固定を新しいコミットに動かす](../../README.ja.md#pin-update)の手順で行い、プラグインを入れたすべての場所（local スコープなら、入れたプロジェクトごと）で `claude plugin update` まで行う。最後に、すべての記録の `version` と `gitCommitSha` が新しい版を指すことを確かめる。
+
+  ```sh
+  jq '.plugins["workbook-intake@workbook-intake"]' ~/.claude/plugins/installed_plugins.json
+  ```
 
 <a name="recheck"></a>
 
@@ -135,6 +139,7 @@ Dependabot の pip の PR（毎週の版の更新と、脆弱性の修正版を�
 | `${CLAUDE_PLUGIN_DATA}` | sandbox の Bash と Write ツールから書けない（dotfiles の環境） |
 | ローカルのディレクトリのマーケットプレイス | プラグインはキャッシュに写されず、その場所から動く |
 | `engines` | `{"claude-code": ">=2.1.295"}` を書いても validate は通り、読み込まれる |
+| SHA で固定した `ref` を変えたとき | settings の宣言と登録の記録（`known_marketplaces.json`）が食い違うあいだ、マーケットプレイスは `claude plugin marketplace list` から消え、`marketplace update` は `Marketplace 'workbook-intake' not found`、`plugin update` は `Plugin "workbook-intake" not found` で失敗する。開いたままの対話のセッションの裏の処理が、宣言した `ref` に取り直す（すぐに閉じると取り直さない）。その後の `plugin update --scope local` で、そのプロジェクトの記録の `version`・`gitCommitSha`・`installPath` が新しい版になる（2026-11-28、Claude Code 2.1.332。手順は [research-plugin-update.md](../work/20261128_dotfiles-pr161-followup/research-plugin-update.md)）。README の「固定を新しいコミットに動かす」が頼る |
 
 - [ ] 上の値と 1 つでも違えば、README の対象の記述と、フック・スキルの前提を見直す。違う項目は、使うのをやめて設計を見直す判断を、人に求める。
 - [ ] スキルは、Claude Code がエージェントのチームが有効な間だけ Agent ツールに `name`・`team_name` の引数を足すことに頼る（2026-11-26、2.1.332 の本体で確かめた。`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` と `--agent-teams` を見る判定が偽のとき、スキーマから外す）。新しい版でも、チームを切ったセッションの Agent ツールにこれらの引数がなく、有効にしたセッションにはあることを確かめる。ほかの理由で現れる、またはチームが有効でも現れないなら、スキルの Step 0 の確かめを直す。

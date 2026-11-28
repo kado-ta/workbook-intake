@@ -123,6 +123,27 @@ Instead of `claude plugin marketplace add` in step 2, pin the marketplace to a c
 
 Then run the `claude plugin install` command of the way you chose. See [plugin marketplace sources](https://code.claude.com/docs/en/plugins/marketplace-reference.md#marketplace-sources).
 
+<a name="pin-update"></a>
+
+### Move the pin to a new commit
+
+These steps were checked with Claude Code 2.1.332 ([record](docs/work/20261128_dotfiles-pr161-followup/research-plugin-update.md), in Japanese). After you change `ref` in the settings, and until Claude Code fetches the marketplace again, the marketplace is missing from `claude plugin marketplace list`, and both `claude plugin marketplace update` and `claude plugin update` fail with `not found`.
+
+1. Choose a commit whose version (`version` in `.claude-plugin/plugin.json`) went up, and read the diff from the current SHA to it. If the version is the same, moving `ref` does not update the plugin ([documentation](https://code.claude.com/docs/en/plugins/host-marketplace.md)).
+2. Set `ref` in `~/.claude/settings.json` to that commit's full 40-character SHA.
+3. Start Claude Code interactively, send one message, and keep the session open. After the session starts, Claude Code fetches the marketplace again at the declared `ref` in the background. Run `claude plugin marketplace list` in a normal terminal and wait until it shows `workbook-intake` at the new SHA (in the check, it did after the session stayed open for over a minute after a message; it did not when the session was closed right away). Meanwhile, the plugins installed from this marketplace may not load in any project (the documented "added but ignored" state in [troubleshooting](https://code.claude.com/docs/en/plugins/troubleshooting.md); not verified).
+4. Update every place you installed the plugin. For `local` scope, run it in each project folder you installed it in. The new version takes effect in sessions started afterwards.
+
+   ```sh
+   claude plugin update workbook-intake@workbook-intake --scope <scope you installed it at>
+   ```
+
+5. Check that `version` and `gitCommitSha` in the records point to the new version:
+
+   ```sh
+   jq '.plugins["workbook-intake@workbook-intake"]' ~/.claude/plugins/installed_plugins.json
+   ```
+
 <a name="required-settings"></a>
 
 ### Required settings
@@ -384,7 +405,7 @@ If the skill stops at its first check because `xlide_doctor` returned a result o
 The author maintains this in private time, as time allows. Regular updates are not promised, and replies to issues and pull requests are not promised either.
 
 - Versions are pinned (xlide-mcp 1.2.4 and four dependencies). Security fixes to them do not arrive until the author bumps the pins. The other dependencies are not pinned: uv resolves them when it builds the environment, which can happen again on a later start, so their security fixes (and any other new version) can arrive without a bump.
-- Pin the marketplace by commit SHA and keep auto-update off. Read the diff before you move the SHA.
+- Pin the marketplace by commit SHA and keep auto-update off. Read the diff before you move the SHA. How to move it is in [Move the pin to a new commit](#pin-update).
 - If you need fixes sooner, fork the repository and bump the pins yourself (MIT).
 - The author's steps are in [docs/runbooks/maintenance.md](docs/runbooks/maintenance.md) (Japanese).
 

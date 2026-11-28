@@ -127,6 +127,27 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
 
 そのあと、選んだ方法の `claude plugin install` のコマンドを実行します。書き方は[公式ドキュメント](https://code.claude.com/docs/en/plugins/marketplace-reference.md#marketplace-sources)を見てください。
 
+<a name="pin-update"></a>
+
+### 固定を新しいコミットに動かす
+
+Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20261128_dotfiles-pr161-followup/research-plugin-update.md)）。settings の `ref` を変えると、Claude Code が取り直すまでのあいだ、マーケットプレイスは `claude plugin marketplace list` から消え、`claude plugin marketplace update` も `claude plugin update` も `not found` で失敗します。
+
+1. 版（`.claude-plugin/plugin.json` の `version`）が上がったコミットを選び、今の SHA からそのコミットまでの差分を読みます。版が同じなら、`ref` を動かしても更新されません（[公式ドキュメント](https://code.claude.com/docs/en/plugins/host-marketplace.md)）。
+2. `~/.claude/settings.json` の `ref` を、そのコミットの SHA（40 文字）にします。
+3. Claude Code を対話で起動し、メッセージを 1 つ送ってから、開いたままにします。セッションが始まった後に、Claude Code が裏で、宣言した `ref` に取り直します。通常のターミナルで `claude plugin marketplace list` を実行し、`workbook-intake` が新しい SHA で出るまで待ちます（試したときは、メッセージを送ってから 1 分以上開いておくと出ました。すぐに閉じたときは出ませんでした）。このあいだ、このマーケットプレイスから入れたプラグインが、どのプロジェクトでも読み込まれないことがあります（[公式ドキュメント](https://code.claude.com/docs/en/plugins/troubleshooting.md)の "added but ignored"。確かめていません）。
+4. プラグインを入れた場所ごとに更新します。`local` スコープのときは、入れたプロジェクトごとに、そのフォルダで実行します。新しい版は、起動し直したセッションから効きます。
+
+   ```sh
+   claude plugin update workbook-intake@workbook-intake --scope <入れたスコープ>
+   ```
+
+5. 記録の `version` と `gitCommitSha` が、新しい版を指すことを確かめます。
+
+   ```sh
+   jq '.plugins["workbook-intake@workbook-intake"]' ~/.claude/plugins/installed_plugins.json
+   ```
+
 <a name="required-settings"></a>
 
 ### 必須の設定
@@ -388,7 +409,7 @@ xlide を守るフックの拒否（`workbook-intake: <理由>`。必要なら�
 作者は、プライベートの時間が許す範囲で保守します。定期的な更新も、Issue や PR への返事も、約束はしません。
 
 - 版を固定しています（xlide-mcp 1.2.4 と依存 4 つ）。それらにセキュリティの修正が出ても、作者が固定を上げるまでは入りません。ほかの依存は固定していません。uv が環境を作るとき（後の起動で作り直すこともあります）に解決するので、それらの修正（とほかの新しい版）は、固定を上げなくても入ります。
-- マーケットプレイスをコミットの SHA で固定し、自動更新を切っておいてください。SHA を動かす前に、差分を読んでください。
+- マーケットプレイスをコミットの SHA で固定し、自動更新を切っておいてください。SHA を動かす前に、差分を読んでください。動かし方は[固定を新しいコミットに動かす](#pin-update)にあります。
 - 急ぐときは、リポジトリを fork して、自分で固定を上げてください（MIT）。
 - 作者の手順は [docs/runbooks/maintenance.md](docs/runbooks/maintenance.md) にあります（日本語）。
 
