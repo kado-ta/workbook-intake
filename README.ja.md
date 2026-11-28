@@ -178,19 +178,26 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 - `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: Claude の組み込みのファイル編集ツール（Edit・Write・NotebookEdit）に、このフォルダを書き換えさせないようにします。Bash は `denyWrite` が止め、MCP サーバーはどちらの規則も受けません。ドキュメントによると、必須の設定の `Read(...)` の deny は、同じパスへの Edit・Write ツールの書き込みも止めますが、NotebookEdit は止めません。
 - uv の場所（`~/.cache/uv` と `~/.local/share/uv`）の `denyWrite` と `Edit(...)` の deny: xlide は、uv のキャッシュ（`~/.cache/uv`）にあるコードと、uv が入れる Python とツール（`~/.local/share/uv` の下）を、sandbox の外で、あなたの権限で動かします。`~` で起動したセッションでは、sandbox の中のコマンドと Edit・Write ツールがここに書けるので、両方で止めます。場所は `uv cache dir`、`uv python dir`、`uv tool dir` で確かめ、違えば（`UV_CACHE_DIR` などで変えられます）その場所に合わせてください。`UV_CACHE_DIR`・`UV_PYTHON_INSTALL_DIR`・`UV_TOOL_DIR` は、sandbox から書ける場所（作業ディレクトリや `$TMPDIR`）に向けないでください。settings の `env` で向けると、プラグインの xlide にも届きます。
 
-まとめて足すときは、次のようになります（今の settings に足してください）。
+必須の設定と合わせると、次のようになります。今の settings に足すときは、キーを重ねないでください。同じキー（`sandbox` や `permissions`）を 2 回書くと、後のものだけが効き、エラーにはなりません。足したら Claude Code を起動し直し、[インストールの最後の確かめ](#install-every-project)をやり直します。
 
 ```json
 {
   "sandbox": {
+    "enabled": true,
     "allowUnsandboxedCommands": false,
     "failIfUnavailable": true,
     "filesystem": {
+      "denyRead": ["~/workbook-intake"],
       "denyWrite": ["~/workbook-intake", "~/.cache/uv", "~/.local/share/uv"]
     }
   },
   "permissions": {
-    "deny": ["Edit(~/workbook-intake/**)", "Edit(~/.cache/uv/**)", "Edit(~/.local/share/uv/**)"]
+    "deny": [
+      "Read(~/workbook-intake/**)",
+      "Edit(~/workbook-intake/**)",
+      "Edit(~/.cache/uv/**)",
+      "Edit(~/.local/share/uv/**)"
+    ]
   }
 }
 ```

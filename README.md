@@ -174,19 +174,26 @@ Add both to a settings file (`~/.claude/settings.json` is recommended; see [Inst
 - `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: keeps Claude's built-in file-editing tools (Edit, Write and NotebookEdit) from changing the folder. Bash is stopped by `denyWrite`, and MCP servers are subject to neither rule. According to the documentation, the `Read(...)` deny of the required settings also stops the Edit and Write tools on the same path, but not NotebookEdit.
 - `denyWrite` and `Edit(...)` denies for uv's locations (`~/.cache/uv` and `~/.local/share/uv`): xlide runs code from uv's cache (`~/.cache/uv`) and the Python and tools that uv installs (under `~/.local/share/uv`) outside the sandbox, with your privileges. In a session started from `~`, sandboxed commands and the Edit and Write tools can write there, so deny both. Check the locations with `uv cache dir`, `uv python dir` and `uv tool dir`; if they differ (`UV_CACHE_DIR` and similar can move them), use those paths instead. Do not point `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR` or `UV_TOOL_DIR` at a place the sandbox can write to (the working directory or `$TMPDIR`); set in the `env` of a settings file, they also reach the plugin's xlide.
 
-To add them all at once (add them to your existing settings):
+Together with the required settings, they read as follows. When you add them to your existing settings, do not repeat a key: if `sandbox` or `permissions` appears twice, only the later one takes effect, with no error. After adding them, start Claude Code again and repeat the [last check of the install](#install-every-project).
 
 ```json
 {
   "sandbox": {
+    "enabled": true,
     "allowUnsandboxedCommands": false,
     "failIfUnavailable": true,
     "filesystem": {
+      "denyRead": ["~/workbook-intake"],
       "denyWrite": ["~/workbook-intake", "~/.cache/uv", "~/.local/share/uv"]
     }
   },
   "permissions": {
-    "deny": ["Edit(~/workbook-intake/**)", "Edit(~/.cache/uv/**)", "Edit(~/.local/share/uv/**)"]
+    "deny": [
+      "Read(~/workbook-intake/**)",
+      "Edit(~/workbook-intake/**)",
+      "Edit(~/.cache/uv/**)",
+      "Edit(~/.local/share/uv/**)"
+    ]
   }
 }
 ```

@@ -89,6 +89,18 @@ class ReadmeTest(unittest.TestCase):
                 self.assertIn(path, deny_write, name)
                 self.assertIn("Edit(%s/**)" % path, deny, name)
 
+    def test_recommended_settings_example_keeps_required_settings(self):
+        # The example shares the top-level keys of the required settings. Pasted as a second
+        # "sandbox" or "permissions" key, the later one wins silently, so the example must be
+        # the complete form that still turns the sandbox on and denies reading the folder.
+        for name, text in (("README.md", EN), ("README.ja.md", JA)):
+            start = text.index('<a name="recommended-settings"></a>')
+            blocks = re.findall(r"```json\n(.*?)\n```", text[start:], flags=re.S)
+            settings = json.loads(blocks[0])
+            self.assertIs(settings["sandbox"]["enabled"], True, name)
+            self.assertIn("~/workbook-intake", settings["sandbox"]["filesystem"]["denyRead"], name)
+            self.assertIn("Read(~/workbook-intake/**)", settings["permissions"]["deny"], name)
+
     def test_install_names_both_scopes_and_files(self):
         for name, text in (("README.md", EN), ("README.ja.md", JA)):
             start = text.index('<a name="install"></a>')
