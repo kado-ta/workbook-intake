@@ -129,16 +129,16 @@ Then run the `claude plugin install` command of the way you chose. See [plugin m
 
 These steps were checked with Claude Code 2.1.332 ([record](docs/work/20261128_dotfiles-pr161-followup/research-plugin-update.md), in Japanese). The check updated one project installed with `--scope local`; user scope, and the same version installed in several projects, were not tried. After you change `ref` in the settings, and until Claude Code fetches the marketplace again, the marketplace is missing from `claude plugin marketplace list`, and both `claude plugin marketplace update` and `claude plugin update` fail with `not found`.
 
-1. Choose a commit whose version (`version` in `.claude-plugin/plugin.json`) went up, and read the diff from the current SHA to it. If the version is the same, moving `ref` does not update the plugin ([documentation](https://code.claude.com/docs/en/plugins/host-marketplace.md)).
+1. Choose a release that raised the version (`version` in `.claude-plugin/plugin.json`). Use the release tag's commit, given after `Commit:` in the release notes on GitHub [Releases](https://github.com/kado-ta/workbook-intake/releases). Read the diff from the current SHA to it. Moving `ref` to a commit with the same version does not update the plugin ([documentation](https://code.claude.com/docs/en/plugins/host-marketplace.md)).
 2. Set `ref` in `~/.claude/settings.json` to that commit's full 40-character SHA.
-3. Start Claude Code interactively, send one message, and keep the session open. After the session starts, Claude Code fetches the marketplace again at the declared `ref` in the background. Run `claude plugin marketplace list` in a normal terminal and wait until it shows `workbook-intake` at the new SHA (in the check, it did after the session stayed open for over a minute after a message; it did not when the session was closed right away). Meanwhile, the plugins installed from this marketplace may not load in any project (the documented "added but ignored" state in [troubleshooting](https://code.claude.com/docs/en/plugins/troubleshooting.md); not verified).
+3. In an empty folder with no plugin installed (and no `.mcp.json`), start Claude Code interactively, send one message, and keep the session open. After the session starts, Claude Code fetches the marketplace again at the declared `ref` in the background. Run `claude plugin marketplace list` in a normal terminal and wait until it shows `workbook-intake` at the new SHA (in the check, it did after the session stayed open for over a minute after a message; it did not when the session was closed right away). Meanwhile, the plugins installed from this marketplace, and their hooks, may not load in any project (the documented "added but ignored" state in [troubleshooting](https://code.claude.com/docs/en/plugins/troubleshooting.md); not verified). Do not start other sessions or analyze anything until step 5 is done. If the new SHA never shows, set `ref` back to the previous SHA, start a session the same way, and check that the previous SHA shows again. Do not use `claude plugin marketplace remove` or `claude plugin marketplace add`: remove uninstalls the plugins installed from it and deletes the confirmation records, and add rewrites the declaration in your user settings (the SHA pin can be lost).
 4. Update every place you installed the plugin. For `local` scope, run it in each project folder you installed it in. The new version takes effect in sessions started afterwards.
 
    ```sh
    claude plugin update workbook-intake@workbook-intake --scope <scope you installed it at>
    ```
 
-5. Check that `version` and `gitCommitSha` in the records point to the new version:
+5. In every record you installed, check that `gitCommitSha` equals the SHA you set in step 2 and `version` is the new version:
 
    ```sh
    jq '.plugins["workbook-intake@workbook-intake"]' ~/.claude/plugins/installed_plugins.json

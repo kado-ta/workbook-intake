@@ -133,16 +133,16 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
 
 Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20261128_dotfiles-pr161-followup/research-plugin-update.md)）。試したのは、`--scope local` で入れた 1 つのプロジェクトの更新です。user スコープと、同じ版を複数のプロジェクトに入れた場合は試していません。settings の `ref` を変えると、Claude Code が取り直すまでのあいだ、マーケットプレイスは `claude plugin marketplace list` から消え、`claude plugin marketplace update` も `claude plugin update` も `not found` で失敗します。
 
-1. 版（`.claude-plugin/plugin.json` の `version`）が上がったコミットを選び、今の SHA からそのコミットまでの差分を読みます。版が同じなら、`ref` を動かしても更新されません（[公式ドキュメント](https://code.claude.com/docs/en/plugins/host-marketplace.md)）。
+1. 版（`.claude-plugin/plugin.json` の `version`）を上げたリリースを選びます。使う SHA は、GitHub の [Releases](https://github.com/kado-ta/workbook-intake/releases) の本文の `Commit:` にある、リリースのタグのコミットです。今の SHA からそのコミットまでの差分を読みます。版が同じコミットに `ref` を動かしても、更新されません（[公式ドキュメント](https://code.claude.com/docs/en/plugins/host-marketplace.md)）。
 2. `~/.claude/settings.json` の `ref` を、そのコミットの SHA（40 文字）にします。
-3. Claude Code を対話で起動し、メッセージを 1 つ送ってから、開いたままにします。セッションが始まった後に、Claude Code が裏で、宣言した `ref` に取り直します。通常のターミナルで `claude plugin marketplace list` を実行し、`workbook-intake` が新しい SHA で出るまで待ちます（試したときは、メッセージを送ってから 1 分以上開いておくと出ました。すぐに閉じたときは出ませんでした）。このあいだ、このマーケットプレイスから入れたプラグインが、どのプロジェクトでも読み込まれないことがあります（[公式ドキュメント](https://code.claude.com/docs/en/plugins/troubleshooting.md)の "added but ignored"。確かめていません）。
+3. プラグインを入れていない空のフォルダ（`.mcp.json` もないところ）で Claude Code を対話で起動し、メッセージを 1 つ送ってから、開いたままにします。セッションが始まった後に、Claude Code が裏で、宣言した `ref` に取り直します。通常のターミナルで `claude plugin marketplace list` を実行し、`workbook-intake` が新しい SHA で出るまで待ちます（試したときは、メッセージを送ってから 1 分以上開いておくと出ました。すぐに閉じたときは出ませんでした）。このあいだ、このマーケットプレイスから入れたプラグインとそのフックが、どのプロジェクトでも読み込まれないことがあります（[公式ドキュメント](https://code.claude.com/docs/en/plugins/troubleshooting.md)の "added but ignored"。確かめていません）。手順 5 が終わるまで、ほかのセッションを起動せず、解析もしないでください。新しい SHA で出ないときは、`ref` を前の SHA に戻し、同じように起動し直して、前の SHA で出ることを確かめます。`claude plugin marketplace remove` と `claude plugin marketplace add` は使わないでください。remove は、そこから入れたプラグインを外し、確認の記録も消します。add は、ユーザー設定の宣言を書き換えます（SHA の固定が外れうる）。
 4. プラグインを入れた場所ごとに更新します。`local` スコープのときは、入れたプロジェクトごとに、そのフォルダで実行します。新しい版は、起動し直したセッションから効きます。
 
    ```sh
    claude plugin update workbook-intake@workbook-intake --scope <入れたスコープ>
    ```
 
-5. 記録の `version` と `gitCommitSha` が、新しい版を指すことを確かめます。
+5. 入れたすべての記録で、`gitCommitSha` が手順 2 で設定した SHA と一致し、`version` が新しい版であることを確かめます。
 
    ```sh
    jq '.plugins["workbook-intake@workbook-intake"]' ~/.claude/plugins/installed_plugins.json
