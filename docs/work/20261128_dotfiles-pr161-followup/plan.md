@@ -24,7 +24,7 @@ dotfiles の PR で分かったことのうち、このプラグインの利用�
 
 ## 完了条件
 
-1. `.claude/settings.json` が `disabledMcpjsonServers` に `xlide` を持つ。これを確かめるテストが、ファイルを置く前に失敗し、置いた後に通る。
+1. `.claude/settings.json` が `disabledMcpjsonServers` に `xlide` を持つ。これを確かめるテストが、ファイルを置く前に失敗し、置いた後に通る。Codex のレビューの後に足した条件（[Task 9](#task-9)）: リポジトリが `.mcp.json` を追跡せず、本物と probe のプラグインの `plugin.json` が `mcpServers` で MCP の定義のファイルを指す。これを確かめるテストが、移す前に失敗し、移した後に通る。PR の後に、`--plugin-dir` で読み込んだプラグインの xlide が `/mcp` に出ることを、人が確かめる。
 2. README の推奨の設定に JSON の例があり、受取用フォルダの `Edit` の deny と、uv の場所の `denyWrite`・`Edit` の deny を含む。これを確かめるテストが、直す前に失敗し、直した後に通る（日英の両方）。
 3. README（日英）に Task 3〜6 の内容がある。英語版と日本語版で節の数と順序がそろう（`tests/test_readme.py`）。`README.ja.md` と runbook のアンカーが一意で、文書内リンクの参照先がある。
 4. runbook の「版を上げる手順」の最後の項目が、固定を動かす手順になっている。「前提を確かめ直す手順」の表に、Task 4・6・7 の行がある。
@@ -51,6 +51,9 @@ dotfiles の PR で分かったことのうち、このプラグインの利用�
 文章の注意ではなく設定で止める（2026-11-28 の人の判断）。[mcp](https://code.claude.com/docs/en/mcp.md) に "A `disabledMcpjsonServers` entry in any settings file still rejects the server." とあり、信頼していないフォルダでも効く。このキーが対象にするのは `.mcp.json` のサーバーで、プラグインのサーバーは別のキー（`disabledMcpServers`）の対象。`disabledMcpjsonServers: ["xlide"]` でもプラグインの xlide が残ることは、前の調査で確かめた（[research-plugin-behavior.md の項目 2](../20261124_workbook-intake/research-plugin-behavior.md)）。
 
 影響: このリポジトリのセッションでは、プロジェクトの xlide（`mcp__xlide__*`）が使えなくなる。テストは xlide を使わない。
+
+> [!NOTE]
+> Codex のレビューで、この設定はリポジトリのルートで起動したセッションにしか効かないことが分かった。Claude Code は `.claude/settings.json` を起動したフォルダからだけ読み、`.mcp.json` は起動したフォルダとすべての親のフォルダから読む。そのため、MCP の定義を `.mcp.json` から移す（[Task 9](#task-9)、2026-11-29 の人の判断）。この設定は、`.mcp.json` を誤って足したときの二重の守りとして残す。
 
 <a name="decision-edit-deny"></a>
 
@@ -205,6 +208,21 @@ README に書く次の振る舞いは、公式ドキュメントに書かれて�
 5. `/crit-review` でブランチの差分を開き、承認を得てから、`cc-safe-push` と `cc-safe-pr` で PR を作る。PR の本文は英語（AGENTS.md）。
 6. `gh pr checks` で CI を確かめる。
 
+<a name="task-9"></a>
+
+### Task 9. プラグインの MCP の定義を `.mcp.json` から移す（Codex のレビューの指摘 1）
+
+このリポジトリのサブフォルダで起動したセッションでは、ルートの `.claude/settings.json` が読まれず、ルートの `.mcp.json` の xlide だけがプロジェクトのサーバーとして見つかる。`dev/probe/workbook-intake/.mcp.json` も同じ。確かめたことは[試験記録](test-report.md#codex-1-finding-1)にある。
+
+1. テストを足して、失敗することを確かめる。
+   - `tests/test_repository.py`: 追跡しているファイルに、名前が `.mcp.json` のものがない。
+   - `tests/test_manifests.py`: 本物と probe の `plugin.json` の `mcpServers` が `./mcp/xlide.json` で、そのファイルが今の固定の値を持つ。今の `.mcp.json` を読むテスト（`test_manifests.py` と `tests/test_guard_xlide.py` の許可リストの版のテスト）は、新しい場所を読む。
+2. `git mv .mcp.json mcp/xlide.json`、`git mv dev/probe/workbook-intake/.mcp.json dev/probe/workbook-intake/mcp/xlide.json` で移し、両方の `plugin.json` に `"mcpServers": "./mcp/xlide.json"` を足す。中身の形（`{"mcpServers": {...}}`）は変えない。Claude Code 2.1.332 は、プラグインのルートの `.mcp.json` と `mcpServers` が指すファイルを同じ処理で読み、`mcpServers` の鍵があればその中を使う。
+3. `.mcp.json` に触れている文を直す: README（日英）の固定の制限と、`env` が届くことの説明、runbook の版を上げる手順・Python の版の確かめ・確かめ直しの手順と表、`deps/requirements.txt` と `.github/dependabot.yml` のコメント、`.claude/settings.json` のテストのコメント。終わった作業文書は直さない（runbook に、移したことを書く）。
+4. `claude plugin validate . --strict` と `claude plugin validate dev/probe/workbook-intake --strict` が通ることを確かめる。
+5. PR の後（D8 と一緒に）、人が通常のターミナルで確かめる: 空のフォルダで `claude --plugin-dir <リポジトリ>` を起動し、`/mcp` に `plugin:workbook-intake:xlide` が出ること。`pgrep -fl 'xlide-mcp.*--read-only'` の `--root` が受取用フォルダになっていること。リポジトリの `hooks/` で `claude` を起動し、`/mcp` にプロジェクトの `xlide` が出ないこと。
+6. コミットする（`fix:`）。プラグインの版は上げない（利用者の環境での振る舞いは変わらない見込みで、次の版を出すときに入る）。
+
 <a name="review-changes"></a>
 
 ## レビューで変えたこと
@@ -219,11 +237,17 @@ README に書く次の振る舞いは、公式ドキュメントに書かれて�
 - テスト: 英語版 README のアンカーと文書間のリンク、推奨の設定の例が必須の値を含むこと、を足した。
 - パスの試験の 2 回目: ファイル 1 つを外へ移す経路と、`denyRead` だけのフォルダの親の名前の変更を試し、どちらも拒否された（[research-path-escape.md の 2 回目](research-path-escape.md#run-2)）。
 
+Codex のレビュー（1 回目、2026-11-28）の指摘で、次を変えた（[試験記録](test-report.md#codex-1)）。
+
+- プラグインの MCP の定義を `.mcp.json` から移す（[Task 9](#task-9)。2026-11-29 の人の判断）。
+- 1 か所だけ外すときは `disabledMcpjsonServers` を残す。フォルダを変えるときは、分けて置いた拒否をそれぞれのファイルで変える。admin-required は sandbox を有効にしないことを、制限に書いた。
+- 更新の試験の手順: 確かめ直すときは `-p` なしの `mkdir` で始める。手順 E は、外して消す前に、複製と登録の記録が新しい SHA であることを確かめる。
+
 <a name="rollback"></a>
 
 ## ロールバック
 
-文書とテストと `.claude/settings.json` だけを変える。戻すときは、PR の merge commit を revert する。Task 1 だけを戻すと、このリポジトリのセッションで、プロジェクトの xlide がまた読み込まれうる。local の settings（`.claude/settings.local.json` の `enabledMcpjsonServers`）で承認していれば、承認を求めずに読み込まれる（`/review` の Red Team と敵対的レビューの指摘）。
+文書とテストと `.claude/settings.json` を変え、Task 9 でプラグインの MCP の定義の場所を変える。戻すときは、PR の merge commit を revert する。Task 9 で移した先を Claude Code が読めないと、プラグインの xlide が出ず、スキルは最初の確かめ（フックの確かめ）で止まる（読めない側に倒れる）。Task 9 だけを戻すと、サブフォルダで起動したセッションで、ルートの `.mcp.json` の xlide がまた見つかる。Task 1 だけを戻すと、このリポジトリのセッションで、プロジェクトの xlide がまた読み込まれうる。local の settings（`.claude/settings.local.json` の `enabledMcpjsonServers`）で承認していれば、承認を求めずに読み込まれる（`/review` の Red Team と敵対的レビューの指摘）。
 
 <a name="handoff"></a>
 

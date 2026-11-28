@@ -20,7 +20,8 @@ created: 2026-11-28
 
 | コマンド | 結果 |
 | --- | --- |
-| `python3 -B -m unittest discover -s tests -t .` | 各コミットの後に OK（最後は `9867eac` で、`sandbox-exec` を使う 24 件はスキップ） |
+| `python3 -B -m unittest discover -s tests -t .` | 各コミットの後に OK（`sandbox-exec` を使う 24 件はスキップ）。Task 9 の後は 372 件。Task 9 で足したテストは、移す前に失敗した（1 件の FAIL と 5 件の ERROR） |
+| `claude plugin validate . --strict`、`claude plugin validate dev/probe/workbook-intake --strict` | Task 9 の後に、どちらも `Validation passed`（警告はアイコンがないことだけ） |
 | 変えた文書のリンクとアンカーの検査（文書内と文書間の参照先・アンカーの一意） | 問題 0 件 |
 | `tests/test_repository.py` の、ホームのパスを含まないことの検査 | OK（パスの試験のフォルダ名を `top` にしてから） |
 
@@ -81,7 +82,7 @@ Codex の判定は "patch is incorrect"（確信度 0.98）。変えたテスト
 
 | # | 指摘（Codex の優先度） | 場所 | 採否 | 理由・対応 |
 | --- | --- | --- | --- | --- |
-| 1 | サブフォルダで起動すると、ルートの `.claude/settings.json` は読まれず、ルートの `.mcp.json` の xlide だけが見つかる。`.mcp.json` を自動で見つからない名前に移し、`plugin.json` の `mcpServers` から指す（P1） | `.claude/settings.json:2` | 事実は確か。直し方は人の判断（D11） | 下の「指摘 1 の確かめ」 |
+| 1 | サブフォルダで起動すると、ルートの `.claude/settings.json` は読まれず、ルートの `.mcp.json` の xlide だけが見つかる。`.mcp.json` を自動で見つからない名前に移し、`plugin.json` の `mcpServers` から指す（P1） | `.claude/settings.json:2` | 採用（人の判断 D11） | 下の「指摘 1 の確かめ」で事実を確かめた。本物と probe の MCP の定義を `mcp/xlide.json` に移し、`plugin.json` の `mcpServers` から指した（[Task 9](plan.md#task-9)）。`.claude/settings.json` は二重の守りとして残した。README の固定を動かす手順 3 の「`.mcp.json` のない空のフォルダ」も、親のフォルダの `.mcp.json` も読まれることに合わせて直した。起動しての確かめは PR の後 |
 | 2 | 1 か所だけ外すときに `disabledMcpjsonServers` を消すと、そのプロジェクトの xlide がフックなしで受取用フォルダを読める（P1） | `README.ja.md:274` | 採用 | 1 か所だけ外すときは `disabledMcpjsonServers` を残す、と直した。ユーザー設定の拒否が MCP サーバーに効かないことは、README の制限と同じ |
 | 3 | フォルダを変えるとき、必須の設定を 2 つのファイルに分けた人が、どちらの拒否をどこで変えるかが書かれていない（P2） | `README.ja.md:228` | 採用 | 分けたときは、それぞれを置いたファイルで変えること、新しいフォルダの拒否は古いものと同じファイルに足すことを書いた |
 | 4 | 更新の再試験の `mkdir -p` は既にあるフォルダも受け入れ、手順 E で中身ごと消す（P2） | `research-plugin-update.md:189` | 採用 | 確かめ直すときは `-p` なしの `mkdir` で始め、失敗したら別の名前で行う、と書いた。2 回目で使ったのは 1 回目に作ったフォルダ |

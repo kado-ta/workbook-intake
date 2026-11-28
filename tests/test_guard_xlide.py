@@ -600,7 +600,7 @@ class ManifestTest(unittest.TestCase):
         first = (ROOT / "hooks" / "allowed-tools.txt").read_text().splitlines()[0]
         self.assertTrue(first.startswith("# reviewed-for: "))
         reviewed = first[len("# reviewed-for: "):]
-        args = json.loads((ROOT / ".mcp.json").read_text())["mcpServers"]["xlide"]["args"]
+        args = json.loads((ROOT / "mcp" / "xlide.json").read_text())["mcpServers"]["xlide"]["args"]
         pinned = args[args.index("--from") + 1]
         self.assertEqual(reviewed, pinned)
 

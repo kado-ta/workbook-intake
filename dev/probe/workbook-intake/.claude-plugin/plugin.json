@@ -7,5 +7,6 @@
   },
   "engines": {
     "claude-code": ">=2.1.295"
-  }
+  },
+  "mcpServers": "./mcp/xlide.json"
 }
