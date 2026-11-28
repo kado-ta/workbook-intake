@@ -12,6 +12,7 @@ created: 2026-11-29
 - 課題: KAD-44（Linear）「sandbox の外でのやり直しと mod が、守りを外しうるかを確かめる」
 - 出どころ: [kado-ta/workbook-intake#6](https://github.com/kado-ta/workbook-intake/pull/6) の Codex の challenge の指摘 9 の後半と 12（[試験記録の 2 回目](../20261128_dotfiles-pr161-followup/test-report.md#codex-2)）
 - 調査: [research-claude-code-docs.md](research-claude-code-docs.md)（公式ドキュメントの引用）
+- 試験記録: [test-report.md](test-report.md)
 - 変える文書: [README.ja.md](../../../README.ja.md)、[README.md](../../../README.md)、`tests/test_readme.py`
 
 <a name="goal"></a>
