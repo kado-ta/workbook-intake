@@ -71,4 +71,29 @@ gstack の規則では、直しを入れた回の後は、直しのない回が�
 
 ## Codex のレビュー
 
-未記入。
+作者が通常のターミナルで実行し、結果は `~/.codex/sessions` の記録の最終メッセージから読んだ（貼り付けには頼っていない）。
+
+<a name="codex-1"></a>
+
+### 1 回目（`codex review --base main`、2026-11-28T13:21:06Z、`033f125`）
+
+Codex の判定は "patch is incorrect"（確信度 0.98）。変えたテスト 30 件は通り、全体のテストは読み取り専用の環境で一時フォルダを作れずに確かめられなかった、とある。
+
+| # | 指摘（Codex の優先度） | 場所 | 採否 | 理由・対応 |
+| --- | --- | --- | --- | --- |
+| 1 | サブフォルダで起動すると、ルートの `.claude/settings.json` は読まれず、ルートの `.mcp.json` の xlide だけが見つかる。`.mcp.json` を自動で見つからない名前に移し、`plugin.json` の `mcpServers` から指す（P1） | `.claude/settings.json:2` | 事実は確か。直し方は人の判断（D11） | 下の「指摘 1 の確かめ」 |
+| 2 | 1 か所だけ外すときに `disabledMcpjsonServers` を消すと、そのプロジェクトの xlide がフックなしで受取用フォルダを読める（P1） | `README.ja.md:274` | 採用 | 1 か所だけ外すときは `disabledMcpjsonServers` を残す、と直した。ユーザー設定の拒否が MCP サーバーに効かないことは、README の制限と同じ |
+| 3 | フォルダを変えるとき、必須の設定を 2 つのファイルに分けた人が、どちらの拒否をどこで変えるかが書かれていない（P2） | `README.ja.md:228` | 採用 | 分けたときは、それぞれを置いたファイルで変えること、新しいフォルダの拒否は古いものと同じファイルに足すことを書いた |
+| 4 | 更新の再試験の `mkdir -p` は既にあるフォルダも受け入れ、手順 E で中身ごと消す（P2） | `research-plugin-update.md:189` | 採用 | 確かめ直すときは `-p` なしの `mkdir` で始め、失敗したら別の名前で行う、と書いた。2 回目で使ったのは 1 回目に作ったフォルダ |
+| 5 | 試験を途中でやめて手順 E に進むと、複製が古い SHA のまま残り、E が案内する `marketplace update` は `not found` で失敗する（P2） | `research-plugin-update.md:190` | 採用 | 2 回目の手順 A の結果と合う。E で、外して消す前に複製と `known_marketplaces.json` を確かめ、違えば対話のセッションで取り直させる順にした。直す前の E を 2 回目で使ったことも書いた |
+| 6 | admin-required にしても sandbox は有効にならない。リポジトリの `enabled: false` を無視させるには、ユーザー設定の `enabled: true` も要る（P2） | `README.ja.md:346` | 採用 | [sandboxing](https://code.claude.com/docs/en/sandboxing.md) の "These settings don't turn the sandbox on, so set `enabled` as well." と、表の "`enabled`, `failIfUnavailable`: `false`, when the developer's `~/.claude/settings.json` sets `true`" で確かめた。リポジトリの settings に `.claude/settings.local.json` も入ることも書いた |
+
+<a name="codex-1-finding-1"></a>
+
+#### 指摘 1 の確かめ
+
+- [settings](https://code.claude.com/docs/en/settings.md) の "Where Claude Code keeps the local file in a git repository": 共有の `.claude/settings.json` は、セッションの最初の作業ディレクトリから読む（"to use a file committed at the repository root, start Claude Code there"）。`.claude/settings.local.json` は、git のリポジトリのサブフォルダで起動しても、リポジトリのルートのものを読み書きする（v2.1.211 以降）。
+- Claude Code 2.1.332 の本体: プロジェクトの範囲の MCP サーバーを読む処理（`case"project"`）は、作業ディレクトリからファイルシステムのルートの手前まで親のフォルダをたどり、それぞれの `.mcp.json` を読む（条件によって外すフォルダがあるが、その条件は読み切っていない）。ドキュメントの [mcp](https://code.claude.com/docs/en/mcp.md) には、親のフォルダを探すことは書かれていない。
+- そのため、このリポジトリのサブフォルダ（`hooks/` など）で起動すると、ルートの `.mcp.json` の xlide はプロジェクトのサーバーとして見つかり、ルートの `disabledMcpjsonServers` は効かない。作者のルートの `.claude/settings.local.json` は `enabledMcpjsonServers` に `xlide` を持つので（D8 で消す予定）、今はサブフォルダのセッションでも承認なしに有効になる見込み（推測。起動しては確かめていない）。
+- 同じことが `dev/probe/workbook-intake/.mcp.json`（同じ `--root` の xlide）にもある。そのフォルダで起動すると、そこの `.mcp.json` とルートの `.mcp.json` の両方が見つかる。
+- Codex の直し方の前提: [manifest-reference](https://code.claude.com/docs/en/plugins/manifest-reference.md) の `mcpServers` は `.json` のファイルのパスを取り、プラグインのルートの `.mcp.json` と合わせて読む。本体でも、2 つは同じ読み込みの処理を通る。
