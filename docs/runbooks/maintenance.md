@@ -29,7 +29,7 @@
 
 ## 新しい版を出す前の、Python の版の確かめ
 
-`.mcp.json` の `--python 3.15` が固定するのはマイナー版（3.15）だけ。uv は、自分で管理する 3.15 があればそれを、なければ PATH の `python3.15` を使う。そのため、実際に動く Python のパッチ版・expat・Unicode の版は、マシンによって変わりうる。新しい版を出す前に、プラグインと同じ `uvx` の引数で xlide の環境の python を動かして、実際の版を確かめる。
+`mcp/xlide.json` の `--python 3.15` が固定するのはマイナー版（3.15）だけ。uv は、自分で管理する 3.15 があればそれを、なければ PATH の `python3.15` を使う。そのため、実際に動く Python のパッチ版・expat・Unicode の版は、マシンによって変わりうる。新しい版を出す前に、プラグインと同じ `uvx` の引数で xlide の環境の python を動かして、実際の版を確かめる。
 
 ```sh
 uvx --no-config --python 3.15 --from xlide-mcp==1.2.4 --with pyopenvba==6.6.0 --with pyofficeeditor==0.4.1 --with pyvbaanalysis==3.0.3 --with mcp==2.3.0 python -c 'import sys, pyexpat, unicodedata; print(sys.version.split()[0], pyexpat.EXPAT_VERSION, unicodedata.unidata_version)'
@@ -43,14 +43,14 @@ uvx --no-config --python 3.15 --from xlide-mcp==1.2.4 --with pyopenvba==6.6.0 --
 
 ## 版を上げる手順
 
-xlide-mcp か、固定した依存（pyopenvba・pyofficeeditor・pyvbaanalysis・mcp）の版を上げるとき。xlide の Python の版（`.mcp.json` の `--python`）を上げるときも、同じ確かめ（読み比べと、検査の写しの見直し）を行う。
+xlide-mcp か、固定した依存（pyopenvba・pyofficeeditor・pyvbaanalysis・mcp）の版を上げるとき。xlide の Python の版（`mcp/xlide.json` の `--python`）を上げるときも、同じ確かめ（読み比べと、検査の写しの見直し）を行う。
 
 Dependabot の pip の PR（毎週の版の更新と、脆弱性の修正版を入れる security updates）は、この手順を始める合図として扱い、PR そのものはマージしない。Dependabot が変えるのは写しの `deps/requirements.txt` だけなので、`tests/test_manifests.py` の一致のテストで CI が落ちる。PR のブランチに残りの変更を足してマージすることもしない。CI は通るようになるが、SkillSpector と許可リストの確かめ直しが抜ける（`main` のルールセットは承認を求めないので、止まらない）。この手順を自分のブランチで行い、マージした後、Dependabot の PR が開いたままなら閉じる。
 
 - [ ] 版を上げる。次の箇所を同じ版にそろえる。
-  - `.mcp.json`
+  - `mcp/xlide.json`
   - `deps/requirements.txt`
-  - `dev/probe/workbook-intake/.mcp.json`
+  - `dev/probe/workbook-intake/mcp/xlide.json`
   - `tests/test_manifests.py` の `XLIDE_ARGS`
   - このファイルの[Python の版の確かめ](#preflight)のコマンド
   - `README.md` の Maintenance と、`README.ja.md` のメンテナンスの節（xlide-mcp の版）
@@ -109,15 +109,19 @@ Dependabot の pip の PR（毎週の版の更新と、脆弱性の修正版を�
   gh api repos/kado-ta/workbook-intake/releases/tags/v<版> --jq '{tag_name, draft, immutable}'
   ```
 
-- [ ] 自分の settings の、マーケットプレイスの SHA の固定を、タグと同じコミットに更新する。
+- [ ] 自分の settings の、マーケットプレイスの SHA の固定を、タグと同じコミットに更新する。README の[固定を新しいコミットに動かす](../../README.ja.md#pin-update)の手順で行い、プラグインを入れたすべての場所（local スコープなら、入れたプロジェクトごと）で `claude plugin update` まで行う。最後に、すべての記録の `version` と `gitCommitSha` が新しい版を指すことを確かめる。
+
+  ```sh
+  jq '.plugins["workbook-intake@workbook-intake"]' ~/.claude/plugins/installed_plugins.json
+  ```
 
 <a name="recheck"></a>
 
 ## Claude Code の前提を確かめ直す手順
 
-`dev/probe/` のプラグインを使い、最初の調査（[research-plugin-behavior.md](../work/20261124_workbook-intake/research-plugin-behavior.md)）の項目を確かめ直す。手順は、その[付録](../work/20261124_workbook-intake/research-plugin-behavior.md#appendix-steps)を写して使う（通常のターミナルで行う。probe のプラグインは本物と同じ名前なので、本物を入れていない作業用のディレクトリで、`--scope local` で入れ、終わったら外す）。`dev/probe/workbook-intake/.mcp.json` の版は、本物の版にそろえておく。
+`dev/probe/` のプラグインを使い、最初の調査（[research-plugin-behavior.md](../work/20261124_workbook-intake/research-plugin-behavior.md)）の項目を確かめ直す。手順は、その[付録](../work/20261124_workbook-intake/research-plugin-behavior.md#appendix-steps)を写して使う（通常のターミナルで行う。probe のプラグインは本物と同じ名前なので、本物を入れていない作業用のディレクトリで、`--scope local` で入れ、終わったら外す）。`dev/probe/workbook-intake/mcp/xlide.json` の版は、本物の版にそろえておく。付録の手順にある probe の `.mcp.json` は、2026-11-29 に `mcp/xlide.json` に移した（`plugin.json` の `mcpServers` が指す）。項目 2 で作業用のディレクトリに写すときは、`dev/probe/workbook-intake/mcp/xlide.json` を `.mcp.json` という名前で写す。確かめ直すあいだは、`WORKBOOK_INTAKE_DIR` を、ダミーのブックだけを置いた新しいフォルダにして起動し、付録の `~/workbook-intake` はそのフォルダに読み替える。probe のプラグインは検査なしで一部の読み取りを許し、項目 2 のプロジェクトの xlide にはフックがないので、本物の受取用フォルダを使うと、そこにあるブックも読めてしまう。
 
-比べる値（2026-11-25、Claude Code 2.1.331 で確かめた値）:
+比べる値（行の中に日付と版を書いていないものは、2026-11-25 に Claude Code 2.1.331 で確かめた値。書いてある行は、その行の手順で確かめる）:
 
 | 項目 | 確かめた値 |
 | --- | --- |
@@ -128,12 +132,16 @@ Dependabot の pip の PR（毎週の版の更新と、脆弱性の修正版を�
 | `tool_input` | `{"file_path": "<絶対パス>"}` がそのまま入る。`mcp_server` は `{"name": "plugin:workbook-intake:xlide", "source": "plugin"}` |
 | `session_id` | サブエージェントとメインの会話で同じ |
 | `${WORKBOOK_INTAKE_DIR:-~/workbook-intake}` | 展開される（`xlide_doctor` の `workspace_roots` で見る） |
+| プロジェクトの `.claude/settings.local.json` の `env` の `WORKBOOK_INTAKE_DIR` | ユーザー設定の `env` より優先され、Bash・フック・プロジェクトの `.mcp.json`・プラグインの MCP の定義に届く（2026-11-27、Claude Code 2.1.332。[kado-ta/dotfiles#161](https://github.com/kado-ta/dotfiles/pull/161) で確かめた。プラグインの定義がまだ `.mcp.json` だったときで、今の `mcp/xlide.json` は、2.1.332 の本体で同じ読み込みの処理を通る）。プラグインの定義への届き方は、通常のターミナルで `pgrep -fl 'xlide-mcp.*--read-only'` を実行し、`--root` で見る。Bash への届き方は、スキルの最初の確かめで `doctor.sh` が出す `folder <パス>` の行で見る。README の「別の受取用フォルダを使う」が頼る |
 | プロジェクトの同じコマンドの xlide | プラグインのものが重複として外される。`disabledMcpjsonServers: ["xlide"]` で戻る |
+| プラグインの MCP の定義の場所 | Claude Code は、プロジェクトの `.mcp.json` を、起動したフォルダとすべての親のフォルダから読む。`.claude/settings.json` は、起動したフォルダからだけ読む（2026-11-29、2.1.332 の本体と [settings](https://code.claude.com/docs/en/settings.md) の "Where Claude Code keeps the local file in a git repository"）。そのため、リポジトリに `.mcp.json` を置かず（`tests/test_repository.py`）、プラグインの定義は `plugin.json` の `mcpServers` が指す `mcp/xlide.json` に置く。そこから読まれて `/mcp` に `plugin:workbook-intake:xlide`（65 ツール）が出ること、メインの会話からの `xlide_doctor` をフックが `wrong_caller` で拒否すること、`--root` が `WORKBOOK_INTAKE_DIR` の値に展開されることは、2026-11-29 に、空のフォルダで `claude --plugin-dir <リポジトリ>` を起動して確かめた（[試験記録](../work/20261128_dotfiles-pr161-followup/test-report.md#after-pr)）。リポジトリのルートと `hooks/` で起動したセッションの `/mcp` に `xlide` が出ないことも、同じ日に確かめた。移した後の最初の版を出すときは、前の版（定義が `.mcp.json` にあった 0.1.1）からの `claude plugin update` の後にも出ることを確かめる |
 | 読み込みの拒否の settings | `sandbox.filesystem.denyRead` だけだと Read ツールは読める。`Read(...)` の deny だけだと Read ツールも Bash の `ls` も止まる。README は両方を必須にする。どちらでも xlide は読める。`test -d` は見える |
+| 拒否したフォルダの名前の変更・ハードリンク・symlink | sandbox は、`denyRead` のフォルダについて、`denyWrite` がなくても、フォルダの名前の変更、その親の名前の変更、中のファイルを外へ移すことを拒否する。中のファイルのハードリンクも作らせない（フォルダの親で起動したセッションからも、リポジトリのルートで起動したセッションからも）。symlink 越しに書いた規則は、Bash にも Read ツールにも実体の場所で効く（2026-11-28、Claude Code 2.1.332。手順は [research-path-escape.md](../work/20261128_dotfiles-pr161-followup/research-path-escape.md) の 1 回目と 2 回目）。どちらの回も、`--settings` で `allowUnsandboxedCommands: false` を渡した（sandbox が admin-required になる）条件で、作者のユーザー設定と合わせて試した。README の利用者のユーザー設定だけの構成でも同じかは確かめていない（拒否は Seatbelt で決まるので、同じ見込み）。出力は `claude -p` のモデルが書き写したもので、2 回目は片付けの前にフォルダの状態も確かめた。確かめ直すときは、probe.sh の出力を作業ディレクトリのファイルに書かせ（`bash probe.sh > out.txt 2>&1`）、通常のターミナルで読む。ドキュメントにあるのは symlink の扱いだけ。必須の設定の守りは、パスで当たる規則から外れられないことに頼る |
 | `allowUnsandboxedCommands: false` | `dangerouslyDisableSandbox` 付きでも sandbox の中で動く（使った環境では、ふだんから無効だったため、この設定の効果とは言い切れない） |
 | `${CLAUDE_PLUGIN_DATA}` | sandbox の Bash と Write ツールから書けない（dotfiles の環境） |
 | ローカルのディレクトリのマーケットプレイス | プラグインはキャッシュに写されず、その場所から動く |
 | `engines` | `{"claude-code": ">=2.1.295"}` を書いても validate は通り、読み込まれる |
+| SHA で固定した `ref` を変えたとき | settings の宣言と登録の記録（`known_marketplaces.json`）が食い違うあいだ、マーケットプレイスは `claude plugin marketplace list` から消え、`marketplace update` は `Marketplace 'workbook-intake' not found`、`plugin update` は `Plugin "workbook-intake" not found` で失敗する。開いたままの対話のセッションの裏の処理が、宣言した `ref` に取り直す（すぐに閉じると取り直さない）。その後の `plugin update --scope local` で、そのプロジェクトの記録の `version`・`gitCommitSha`・`installPath` が新しい版になる（2026-11-28、Claude Code 2.1.332。手順は [research-plugin-update.md](../work/20261128_dotfiles-pr161-followup/research-plugin-update.md)）。README の「固定を新しいコミットに動かす」が頼る |
 
 - [ ] 上の値と 1 つでも違えば、README の対象の記述と、フック・スキルの前提を見直す。違う項目は、使うのをやめて設計を見直す判断を、人に求める。
 - [ ] スキルは、Claude Code がエージェントのチームが有効な間だけ Agent ツールに `name`・`team_name` の引数を足すことに頼る（2026-11-26、2.1.332 の本体で確かめた。`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` と `--agent-teams` を見る判定が偽のとき、スキーマから外す）。新しい版でも、チームを切ったセッションの Agent ツールにこれらの引数がなく、有効にしたセッションにはあることを確かめる。ほかの理由で現れる、またはチームが有効でも現れないなら、スキルの Step 0 の確かめを直す。

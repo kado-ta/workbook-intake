@@ -15,6 +15,10 @@ XLIDE_ARGS = [
     "xlide-mcp", "--root", "${WORKBOOK_INTAKE_DIR:-~/workbook-intake}", "--read-only",
 ]
 XLIDE_ENV = {"XLIDE_MCP_ALLOW_OUTSIDE_ROOTS": "0"}
+# Not .mcp.json: Claude Code would also load that as a project server in sessions started
+# in this repository (see tests/test_repository.py).
+MCP_FILE = "mcp/xlide.json"
+PROBE = "dev/probe/workbook-intake"
 
 
 def load_json(relative_path):
@@ -33,27 +37,32 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(p["name"], "workbook-intake")
         self.assertEqual(p["license"], "MIT")
         self.assertEqual(p["engines"], {"claude-code": ">=2.1.295"})
+        self.assertEqual(p["mcpServers"], "./" + MCP_FILE)
+
+    def test_probe_plugin_json_names_its_mcp_file(self):
+        p = load_json(PROBE + "/.claude-plugin/plugin.json")
+        self.assertEqual(p["mcpServers"], "./" + MCP_FILE)
 
     def test_marketplace_json(self):
         m = load_json(".claude-plugin/marketplace.json")
         self.assertEqual(m["name"], "workbook-intake")
         self.assertEqual([(x["name"], x["source"]) for x in m["plugins"]], [("workbook-intake", "./")])
 
-    def test_mcp_json_pins_versions_and_read_only(self):
-        s = load_json(".mcp.json")["mcpServers"]
+    def test_mcp_file_pins_versions_and_read_only(self):
+        s = load_json(MCP_FILE)["mcpServers"]
         self.assertEqual(list(s), ["xlide"])
         self.assertEqual(s["xlide"]["command"], "uvx")
         self.assertEqual(s["xlide"]["args"], XLIDE_ARGS)
         self.assertEqual(s["xlide"]["env"], XLIDE_ENV)
 
-    def test_dependabot_mirror_matches_mcp_json(self):
+    def test_dependabot_mirror_matches_mcp_file(self):
         pins = {XLIDE_ARGS[i + 1] for i, a in enumerate(XLIDE_ARGS) if a in ("--from", "--with")}
         lines = (ROOT / "deps/requirements.txt").read_text(encoding="utf-8").splitlines()
         mirror = {l.strip() for l in lines if l.strip() and not l.lstrip().startswith("#")}
         self.assertEqual(mirror, pins)
 
     def test_probe_pins_match_plugin(self):
-        probe = load_json("dev/probe/workbook-intake/.mcp.json")["mcpServers"]["xlide"]
+        probe = load_json(PROBE + "/" + MCP_FILE)["mcpServers"]["xlide"]
         # The probe is a separate plugin and stays unpinned for Python (the pins that matter are versions).
         plugin_args = without_root_value(XLIDE_ARGS)
         i = plugin_args.index("--python")

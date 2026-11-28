@@ -75,6 +75,49 @@ class ReadmeTest(unittest.TestCase):
             self.assertTrue(settings["sandbox"]["filesystem"]["denyRead"], name)
             self.assertTrue(settings["permissions"]["deny"], name)
 
+    def test_recommended_settings_example_guards_folder_and_uv(self):
+        # The Read deny of the required settings already stops Edit and Write on the folder;
+        # the Edit deny adds NotebookEdit. The uv locations hold code that xlide runs outside
+        # the sandbox, so neither sandboxed commands nor the edit tools may write there.
+        for name, text in (("README.md", EN), ("README.ja.md", JA)):
+            start = text.index('<a name="recommended-settings"></a>')
+            blocks = re.findall(r"```json\n(.*?)\n```", text[start:], flags=re.S)
+            settings = json.loads(blocks[0])
+            deny = settings["permissions"]["deny"]
+            deny_write = settings["sandbox"]["filesystem"]["denyWrite"]
+            for path in ("~/workbook-intake", "~/.cache/uv", "~/.local/share/uv"):
+                self.assertIn(path, deny_write, name)
+                self.assertIn("Edit(%s/**)" % path, deny, name)
+
+    def test_recommended_settings_example_keeps_required_settings(self):
+        # The example shares the top-level keys of the required settings. Pasted as a second
+        # "sandbox" or "permissions" key, the later one wins silently, so the example must be
+        # the complete form that still turns the sandbox on and denies reading the folder.
+        # Compare with the required-settings block itself, so a value added there later is
+        # caught when the example is not updated.
+        def first_json(text, anchor):
+            start = text.index('<a name="%s"></a>' % anchor)
+            return json.loads(re.findall(r"```json\n(.*?)\n```", text[start:], flags=re.S)[0])
+
+        def missing(required, example, path=""):
+            out = []
+            for key, value in required.items():
+                where = "%s.%s" % (path, key)
+                if key not in example:
+                    out.append(where)
+                elif isinstance(value, dict):
+                    out += missing(value, example[key], where)
+                elif isinstance(value, list):
+                    out += ["%s[%r]" % (where, item) for item in value if item not in example[key]]
+                elif example[key] != value:
+                    out.append(where)
+            return out
+
+        for name, text in (("README.md", EN), ("README.ja.md", JA)):
+            required = first_json(text, "required-settings")
+            example = first_json(text, "recommended-settings")
+            self.assertEqual(missing(required, example), [], name)
+
     def test_install_names_both_scopes_and_files(self):
         for name, text in (("README.md", EN), ("README.ja.md", JA)):
             start = text.index('<a name="install"></a>')
@@ -90,8 +133,21 @@ class ReadmeTest(unittest.TestCase):
         self.assertIn(RUNBOOK, JA)
         self.assertTrue((ROOT / RUNBOOK).is_file())
 
+    def test_relative_doc_links_resolve(self):
+        # Links between documents (the runbook to README.ja.md#pin-update, the READMEs to
+        # the work records) break silently when a file or an anchor is renamed.
+        link = re.compile(r"\]\(([^)#:\s]+\.md)(?:#([^)\s]+))?\)")
+        for name in ("README.md", "README.ja.md", RUNBOOK):
+            source = ROOT / name
+            for rel, anchor in link.findall(source.read_text(encoding="utf-8")):
+                target = source.parent / rel
+                self.assertTrue(target.is_file(), "%s -> %s" % (name, rel))
+                if anchor:
+                    self.assertIn('<a name="%s"></a>' % anchor, target.read_text(encoding="utf-8"),
+                                  "%s -> %s#%s" % (name, rel, anchor))
+
     def test_internal_anchors_exist_and_are_unique(self):
-        for name in ("README.ja.md", RUNBOOK):
+        for name in ("README.md", "README.ja.md", RUNBOOK):
             text = (ROOT / name).read_text(encoding="utf-8") if (ROOT / name).exists() else ""
             anchors = re.findall(r'<a name="([^"]+)"></a>', text)
             self.assertEqual(len(anchors), len(set(anchors)), name)

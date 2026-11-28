@@ -1,5 +1,5 @@
-# Mirror of the pins in .mcp.json, kept only so Dependabot can see them.
-# It is NOT used for installs. tests/test_manifests.py checks that it matches .mcp.json.
+# Mirror of the pins in mcp/xlide.json, kept only so Dependabot can see them.
+# It is NOT used for installs. tests/test_manifests.py checks that it matches mcp/xlide.json.
 xlide-mcp==1.2.4
 pyopenvba==6.6.0
 pyofficeeditor==0.4.1

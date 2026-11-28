@@ -50,12 +50,12 @@ Files you let Claude read are sent to Anthropic as model input, and may also sta
 
 Install from GitHub, not from a local working copy. A local directory used as a marketplace makes the plugin run in place from that folder, and a sandboxed session there could modify it.
 
-A plugin cannot ship settings, so you add the [required settings](#required-settings) yourself, to the settings file of the same scope as the plugin. Choose one of the two ways:
+A plugin cannot ship settings, so you add the [required settings](#required-settings) yourself. Whichever scope you install the plugin at, we recommend putting the required settings in `~/.claude/settings.json`. Project settings apply only to sessions in that project, so sessions in other projects could still read the intake folder with Bash or the Read tool, with no confirmation and no check. Note, though, that `sandbox.enabled: true` in your user settings runs Bash in every project inside the sandbox: commands can write only to the working directory, the temp directory and a few others, and network traffic goes through a proxy. A connection to a domain you have not allowed is either prompted for or refused, depending on the permission mode (in `bypassPermissions` mode it goes through without a prompt; see [sandboxing](https://code.claude.com/docs/en/sandboxing.md)). If you do not want the sandbox in every project, put at least the `Read(...)` deny in your user settings, and the two `sandbox` keys (`enabled` and `denyRead`) in the settings of the project that uses the plugin. Without the sandbox, the `Read(...)` deny still stops the Read tool and file commands that name the path (`cat` and the like), but not commands that read files without naming them ([permissions](https://code.claude.com/docs/en/permissions.md)). Either way, a project's settings can turn the sandbox off (see [Limitations](#limitations)). Install the plugin in one of the two ways:
 
 | | Every project | One project |
 | --- | --- | --- |
 | Plugin scope | `user` (the default of `claude plugin install`) | `local` |
-| Settings file | `~/.claude/settings.json` | `.claude/settings.local.json` (or `.claude/settings.json`) in the project folder |
+| File for the required settings | `~/.claude/settings.json` | `~/.claude/settings.json` (recommended). If you do not want the sandbox in every project: the `Read(...)` deny in `~/.claude/settings.json`, and the two `sandbox` keys in `.claude/settings.local.json` (or `.claude/settings.json`) in the project folder |
 
 Project settings apply only to sessions started in that project. In a project where the plugin is enabled but the required settings are missing, the skill stops at its first checks, but Claude can still read the intake folder when asked directly, without the skill (see [Limitations](#limitations)).
 
@@ -77,6 +77,7 @@ Project settings apply only to sessions started in that project. In a project wh
    ```
 
 3. Add the [required settings](#required-settings) to `~/.claude/settings.json`.
+4. Start Claude Code again in a new session (do not continue an earlier conversation with `--continue` or `--resume`). Before you put any file in the intake folder, start `/workbook-intake:analyze` and check that the skill gets as far as asking for the file name. Reaching that point means the skill's first checks passed: the sandbox refuses Bash's read of the intake folder, the `Read(...)` deny is in place, and the hook is running. Also open the tool output and see three results for yourself: `doctor.sh` prints `ok intake_dir_protected`, Read is refused with "denied by your permission settings", and `xlide_doctor` is refused with `workbook-intake: wrong_caller`. Do not give a name; stop there. If a permission prompt for `xlide_doctor` appears on the way, choose No, and if you are asked to allow a command to run outside the sandbox, do not allow it (see [Usage](#usage)). If the skill stops, see [Troubleshooting](#troubleshooting). Whenever you change the settings (adding the [recommended settings](#recommended-settings) included), start Claude Code again and repeat this check. If Claude Code reports a settings error or warning at start, do not go on: fix it and repeat the check (a file with an error does not load, so none of its denies is in effect; with a warning, only the bad values, such as a mistyped deny rule, are dropped; see [settings](https://code.claude.com/docs/en/settings.md)).
 
 <a name="install-one-project"></a>
 
@@ -96,7 +97,8 @@ Project settings apply only to sessions started in that project. In a project wh
    claude plugin install workbook-intake@workbook-intake --scope local
    ```
 
-3. Add the [required settings](#required-settings) to `.claude/settings.local.json` in that project folder. Writing them to the project's `.claude/settings.json` works the same for sessions started in this project. The difference is who gets them: `.claude/settings.local.json` is for you only (if you create it by hand, add it to `.gitignore`), while `.claude/settings.json`, once committed, applies to everyone who works in the project.
+3. Add the [required settings](#required-settings) to `~/.claude/settings.json` (recommended: sessions in other projects then have a harder time reading the intake folder too, while Bash in every project runs inside the sandbox). If you do not want the sandbox in every project, add only the `Read(...)` deny to `~/.claude/settings.json`, and the two `sandbox` keys (`enabled` and `denyRead`) to `.claude/settings.local.json` (or `.claude/settings.json`) in that project folder (see the start of [Install](#install)). The difference between the two project files is who gets them: `.claude/settings.local.json` is for you only (if you create it by hand, add it to `.gitignore`), while `.claude/settings.json`, once committed, applies to everyone who works in the project. If that project's `.claude/settings.json` sets `sandbox.enabled: false`, it takes precedence over `true` in your user settings; in that case also put `"sandbox": {"enabled": true}` in `.claude/settings.local.json` (local settings take precedence over project settings). If you followed the earlier README and put the required settings in `.claude/settings.local.json`, keep its `enabled` there after you move the settings to your user settings.
+4. Start Claude Code again in that project, and run the same check as step 4 of [Every project](#install-every-project) there.
 
 <a name="pin"></a>
 
@@ -121,11 +123,37 @@ Instead of `claude plugin marketplace add` in step 2, pin the marketplace to a c
 
 Then run the `claude plugin install` command of the way you chose. See [plugin marketplace sources](https://code.claude.com/docs/en/plugins/marketplace-reference.md#marketplace-sources).
 
+<a name="pin-update"></a>
+
+### Move the pin to a new commit
+
+These steps were checked with Claude Code 2.1.332 ([record](docs/work/20261128_dotfiles-pr161-followup/research-plugin-update.md), in Japanese). The check updated one project installed with `--scope local`; user scope, and the same version installed in several projects, were not tried. After you change `ref` in the settings, and until Claude Code fetches the marketplace again, the marketplace is missing from `claude plugin marketplace list`, and both `claude plugin marketplace update` and `claude plugin update` fail with `not found`.
+
+1. Choose a release that raised the version (`version` in `.claude-plugin/plugin.json`), and get the SHA of the commit its tag (`v<version>`) points to with the command below. Check that it matches the `Commit:` line in the release notes on GitHub [Releases](https://github.com/kado-ta/workbook-intake/releases) (the notes can be edited after publication; the tag cannot). Read the diff from the current SHA to it. Moving `ref` to a commit with the same version does not update the plugin ([documentation](https://code.claude.com/docs/en/plugins/host-marketplace.md)).
+
+   ```sh
+   git ls-remote https://github.com/kado-ta/workbook-intake 'refs/tags/v<version>^{}'
+   ```
+
+2. Close every running Claude Code session, then set `ref` in `~/.claude/settings.json` to that commit's full 40-character SHA.
+3. In an empty folder with no `.mcp.json` in it or in any parent folder (Claude Code also reads the `.mcp.json` of parent folders), start Claude Code interactively, send one message, and keep the session open. With a user-scope install, the plugin loads in that folder too; that is fine. Do not uninstall the plugin for this step (uninstalling from the last place deletes the confirmation records). After the session starts, Claude Code fetches the marketplace again at the declared `ref` in the background. Run `claude plugin marketplace list` in a normal terminal and wait until it shows `workbook-intake` at the new SHA (in the check, it did after the session stayed open for over a minute after a message; it did not when the session was closed right away). Meanwhile, the plugins installed from this marketplace, and their hooks, may not load in any project (the documented "added but ignored" state in [troubleshooting](https://code.claude.com/docs/en/plugins/troubleshooting.md); not verified). Do not start other sessions or analyze anything until step 5 is done. If the new SHA never shows, set `ref` back to the previous SHA, start a session the same way, and check that the previous SHA shows again. If the previous SHA does not show either, the plugin stays unloaded (it fails closed); leave it so and do not analyze anything. Do not use `claude plugin marketplace remove`: it uninstalls the plugins installed from the marketplace and deletes the confirmation records. `claude plugin marketplace add` is not needed either: an add whose source differs from the declaration in your user settings (a different `ref` included) is refused (see "Cannot add marketplace" in [troubleshooting](https://code.claude.com/docs/en/plugins/troubleshooting.md)).
+4. Update every place you installed the plugin. For `local` scope, run it in each project folder you installed it in. The new version takes effect in sessions started afterwards. If a place fails (step 5 shows it), repeat this step there.
+
+   ```sh
+   claude plugin update workbook-intake@workbook-intake --scope <scope you installed it at>
+   ```
+
+5. In every record you installed, check that `gitCommitSha` equals the SHA you set in step 2 and `version` is the new version:
+
+   ```sh
+   jq '.plugins["workbook-intake@workbook-intake"]' ~/.claude/plugins/installed_plugins.json
+   ```
+
 <a name="required-settings"></a>
 
 ### Required settings
 
-Add both to the settings file of the way you chose (`~/.claude/settings.json`, or the project's `.claude/settings.local.json` or `.claude/settings.json`). Add them to your existing settings; do not replace what is there. The sandbox is off by default, so `"enabled": true` is part of the requirement. They stop Claude's Bash and Read tool from reading the intake folder. xlide and the hooks run outside the sandbox and can still read it. In a probe, `denyRead` alone still let the Read tool read, so both are needed. The skill stops unless the sandbox refuses Bash's read of the folder.
+Add both to a settings file (`~/.claude/settings.json` is recommended; see [Install](#install)). Add them to your existing settings; do not replace what is there. The sandbox is off by default, so `"enabled": true` is part of the requirement. They stop Claude's Bash and Read tool from reading the intake folder. xlide and the hooks run outside the sandbox and can still read it. In a probe, `denyRead` alone still let the Read tool read, so both are needed. The skill stops unless the sandbox refuses Bash's read of the folder.
 
 ```json
 {
@@ -141,13 +169,43 @@ Add both to the settings file of the way you chose (`~/.claude/settings.json`, o
 }
 ```
 
+<a name="recommended-settings"></a>
+
 ### Recommended settings
 
-- `"sandbox": {"allowUnsandboxedCommands": false}`: according to the Claude Code documentation, Claude Code then ignores requests to run a command outside the sandbox. I could not isolate its effect in my own check.
+- `"sandbox": {"allowUnsandboxedCommands": false}`: according to the Claude Code documentation, Claude Code then ignores requests to run a command outside the sandbox. With the default `true`, a request to retry outside the sandbox a command that failed inside it runs without a prompt when a Bash allow rule matches the command (see "The unsandboxed retry escape hatch" in [sandboxing](https://code.claude.com/docs/en/sandboxing.md)). I could not isolate its effect in my own check.
 - `"sandbox": {"failIfUnavailable": true}`: according to the documentation, Claude Code refuses to start when the sandbox is unavailable, instead of running unsandboxed.
 - `"sandbox": {"filesystem": {"denyWrite": ["~/workbook-intake"]}}`: keeps sandboxed commands from writing to the folder, which matters for sessions started from `~`.
+- `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: keeps Claude's built-in file-editing tools (Edit, Write and NotebookEdit) from changing the folder. Bash is stopped by `denyWrite`, and MCP servers are subject to neither rule. According to the documentation, the `Read(...)` deny of the required settings also stops the Edit and Write tools on the same path, but not NotebookEdit.
+- `denyWrite` and `Edit(...)` denies for uv's locations (`~/.cache/uv` and `~/.local/share/uv`): xlide runs code from uv's cache (`~/.cache/uv`) and the Python and tools that uv installs (under `~/.local/share/uv`) outside the sandbox, with your privileges. In a session started from `~`, sandboxed commands and the Edit and Write tools can write there, so deny both. Check the locations with `uv cache dir`, `uv python dir` and `uv tool dir`; if they differ (`UV_CACHE_DIR` and similar can move them), use those paths instead. Do not point `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR` or `UV_TOOL_DIR` at a place the sandbox can write to (the working directory or `$TMPDIR`); set in the `env` of a settings file, they also reach the plugin's xlide.
 
-I wrote the `failIfUnavailable` and `denyWrite` forms from the documented key names, not from a tested example. These sandbox keys are listed in the [settings reference](https://code.claude.com/docs/en/settings-reference.md) (`sandbox.filesystem.denyRead`, `sandbox.filesystem.denyWrite`, `sandbox.failIfUnavailable`, `sandbox.allowUnsandboxedCommands`) and in [sandboxing](https://code.claude.com/docs/en/sandboxing.md).
+Together with the required settings, they read as follows. When you add them to your existing settings, do not repeat a key: if `sandbox` or `permissions` appears twice, only the later one takes effect, with no error. After adding them, start Claude Code again and repeat the [last check of the install](#install-every-project).
+
+```json
+{
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "failIfUnavailable": true,
+    "filesystem": {
+      "denyRead": ["~/workbook-intake"],
+      "denyWrite": ["~/workbook-intake", "~/.cache/uv", "~/.local/share/uv"]
+    }
+  },
+  "permissions": {
+    "deny": [
+      "Read(~/workbook-intake/**)",
+      "Edit(~/workbook-intake/**)",
+      "Edit(~/.cache/uv/**)",
+      "Edit(~/.local/share/uv/**)"
+    ]
+  }
+}
+```
+
+If you split the settings, with only the `Read(...)` deny in your user settings (see the start of [Install](#install)), add the keys inside `sandbox` to `sandbox` in the settings of the project that uses the plugin, and the `permissions.deny` rules to `~/.claude/settings.json`. Bash in other projects then runs outside the sandbox, so the `denyWrite` for uv's locations has no effect there (Bash commands there go only through the usual permission checks).
+
+I wrote the `failIfUnavailable` form from the documented key name, not from a tested example. The `denyWrite` and `Edit(...)` forms were also used in the settings of a check on 2026-11-28 ([record](docs/work/20261128_dotfiles-pr161-followup/research-path-escape.md), in Japanese; their own effect was not isolated). These sandbox keys are listed in the [settings reference](https://code.claude.com/docs/en/settings-reference.md) (`sandbox.filesystem.denyRead`, `sandbox.filesystem.denyWrite`, `sandbox.failIfUnavailable`, `sandbox.allowUnsandboxedCommands`) and in [sandboxing](https://code.claude.com/docs/en/sandboxing.md).
 
 <a name="another-folder"></a>
 
@@ -155,17 +213,15 @@ I wrote the `failIfUnavailable` and `denyWrite` forms from the documented key na
 
 To use another intake folder, set `WORKBOOK_INTAKE_DIR` in the environment that starts Claude Code, and change the two deny settings in the [required settings](#required-settings) (`sandbox.filesystem.denyRead` and the `Read(...)` rule in `permissions.deny`) to the same folder. The two write absolute paths differently: `sandbox.filesystem.denyRead` takes `/abs/path`, while a `Read(...)` permission rule needs two leading slashes, `Read(//abs/path/**)` (a single leading slash is relative to the settings file). A path under your home folder can be written `~/...` in both. The folder path cannot contain a colon (`:`), because xlide splits it into several folders; the hooks refuse it as `intake_dir_invalid`.
 
-For example, to use `~/received`:
+For example, to use `~/received`, change the denies first, then start Claude Code:
 
-1. Create the folder, set the variable in the shell that starts Claude Code, and start it (put the `export` line in `~/.zshrc` or similar to use it every time). The hooks, xlide and `doctor.sh` all read the variable as it was when Claude Code started.
+1. Create a new, empty folder (without `-p`, so it fails if the folder exists; to use an existing folder, check what is in it first):
 
    ```sh
-   mkdir -p ~/received
-   export WORKBOOK_INTAKE_DIR=~/received
-   claude
+   mkdir ~/received
    ```
 
-2. In the settings file of the way you chose (`~/.claude/settings.json`, or the project's `.claude/settings.local.json` or `.claude/settings.json`), point the two deny settings at that folder. Keep your other keys. The required settings then read:
+2. In the file that holds your required settings (`~/.claude/settings.json` is recommended), point the two deny settings at that folder. If you split them, with the `Read(...)` deny in your user settings and `sandbox` in the project's settings (see the start of [Install](#install)), change each in the file that holds it. If you change both in the project's settings, the Read tool in other projects' sessions gets no deny for the new folder. If you use the intake folder's `denyWrite` and `Edit(...)` deny from the [recommended settings](#recommended-settings), point them at the same folder too. Keep your other keys. The required settings then read:
 
    ```json
    {
@@ -181,17 +237,60 @@ For example, to use `~/received`:
    }
    ```
 
+3. Set the variable in the shell that starts Claude Code, and start it (put the `export` line in `~/.zshrc` or similar to use it every time). The hooks, xlide and `doctor.sh` all read the variable as it was when Claude Code started. Once it has started, run the [last check of the install](#install-every-project) before you put files in the folder.
+
+   ```sh
+   export WORKBOOK_INTAKE_DIR=~/received
+   claude
+   ```
+
+When you move from a folder already in use, do not replace the denies; follow the order for changing the folder below.
+
+For one project, instead of the shell `export` in step 3, you can set the variable in `env` of that project's `.claude/settings.local.json` (add it inside `env` if the file already has one). A shell `export` applies to every session started from that shell, and also reaches `${WORKBOOK_INTAKE_DIR}` in the MCP definitions of other projects. If the plugin is installed at user scope, doing this means that project uses `~/received` while other projects use the default `~/workbook-intake`; keep the denies for both folders in `~/.claude/settings.json`.
+
+```json
+{
+  "env": {
+    "WORKBOOK_INTAKE_DIR": "~/received"
+  }
+}
+```
+
+The author checked with Claude Code 2.1.332 that a project's `env` takes precedence over the user settings and reaches Bash, the hooks, the project's `.mcp.json`, and the plugin's MCP definition. This is not documented and may change between versions. Close your other Claude Code sessions (their xlide shows up too), start Claude Code, run `pgrep -fl 'xlide-mcp.*--read-only'` in a normal terminal, and check that `--root` is that folder. If the variable does not reach xlide, xlide and the hooks look at different folders, so reads are expected to fail (it fails closed). Claude Code does not expand `~`, but the hooks and `doctor.sh` expand it themselves, and xlide receives it in the same form as the default.
+
+To change the folder, follow this order, so that the folder that holds the files stays protected throughout:
+
+1. Add the denies for the new folder in the same files as the old folder's. If you use the denies of the recommended settings (`denyWrite` and the `Edit(...)` deny), add those too. Keep the old folder's denies.
+2. Set `WORKBOOK_INTAKE_DIR` to the new folder, start Claude Code again, and move the files only after the [last check of the install](#install-every-project) (the skill gets as far as asking for the file name) passes for the new folder. Files moved before the denies take effect are unprotected meanwhile.
+3. Remove the old folder's denies only after that folder is empty and no other project uses it. Removing them earlier leaves the remaining files unprotected.
+
 <a name="project-xlide"></a>
 
 ### A project's own xlide
 
 If a project defines its own `xlide` server with the same `uvx` command, Claude Code uses one of them only, and the plugin's is dropped as a duplicate (observed with Claude Code 2.1.331). Disable the project's with `"disabledMcpjsonServers": ["xlide"]`. While the plugin is enabled, the hook denies every call to xlide that does not come from the analyst subagent, including calls to a project's own xlide server.
 
+<a name="uninstall"></a>
+
+### Uninstall
+
+To remove the plugin from one place while it stays installed elsewhere (another project, or user scope), do only step 2, and remove only the `WORKBOOK_INTAKE_DIR` you added to that project's `env`. Keep the `disabledMcpjsonServers` entry: if that project has [its own xlide](#project-xlide), removing the entry lets that server, which no hook guards, read the intake folder the other places still use (the denies in your user settings do not apply to MCP servers). The other places also still use the intake folder and the denies in your user settings. When you remove the last install, do all of these steps.
+
+1. Close every Claude Code session, then empty the intake folder (every intake folder you used). Move the workbooks you keep to a place that is not a folder you start Claude Code in, nor under one (files outside the intake folder are not protected, and a session started there can read them without any confirmation; item 7 of Notes on use). Then no protected file is left when the next steps remove the hook and the denies. [A project's own xlide](#project-xlide) runs outside the sandbox, so once the setting that disables it is removed, it can read the folder whatever denies remain.
+2. Uninstall at the scope you installed it at. Without `--scope`, the target is `user` ([plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)). For `local` scope, run it in that project's folder. Uninstalling from the last place it was installed also deletes the confirmation records (item 6 of Notes on use); add `--keep-data` to keep them.
+
+   ```sh
+   claude plugin uninstall workbook-intake@workbook-intake --scope <scope you installed it at>
+   ```
+
+3. Remove the settings you added yourself for the plugin: `WORKBOOK_INTAKE_DIR` (in the shell or in `env`) and the `disabledMcpjsonServers` entry added for [a project's own xlide](#project-xlide).
+4. Remove the denies of the [required settings](#required-settings) and the [recommended settings](#recommended-settings) for every intake folder you used. Keep the denies for uv's locations and the sandbox setting if you use them for other reasons too. The marketplace declaration (`workbook-intake` in `extraKnownMarketplaces`) also stays; remove it if you no longer need it.
+
 <a name="usage"></a>
 
 ## Usage
 
-1. Put the file in the intake folder (`.xlsx`, `.xlsm`, `.xlam`, `.xlsb`; up to 100 MiB). Templates (`.xltx`, `.xltm`) are not accepted because xlide cannot read them: save them as `.xlsx` or `.xlsm` in Excel first, then put the saved file in the folder.
+1. After the last check of the install (the skill gets as far as asking for the file name) passes, put the file in the intake folder (`.xlsx`, `.xlsm`, `.xlam`, `.xlsb`; up to 100 MiB). Templates (`.xltx`, `.xltm`) are not accepted because xlide cannot read them: save them as `.xlsx` or `.xlsm` in Excel first, then put the saved file in the folder.
 2. Ask Claude to analyze it by file name, for example "Analyze `sales.xlsx` with /workbook-intake:analyze". Claude cannot list the folder, so name the file.
 3. The skill shows two fixed questions: the input confirmation, and, only if the check reported warnings, a warning confirmation. Answering "Confirmed" or "Continue" is recorded by a hook. The record is valid for this session and this file content only.
 4. The read-only subagent `workbook-intake:excel-analyst` reads the workbook with xlide and returns a summary.
@@ -247,12 +346,14 @@ Check statuses: `pass`, `fail`, `error` (output outside the vocabulary or unexpe
 - The string checks can miss things, and false positives happen. This is not antivirus. Leave virus scanning to your own endpoint protection.
 - The file can change between the check and the read. The intake folder is outside the sandbox's write range, but processes outside the sandbox (you, other apps) can still replace files. Use `denyWrite`.
 - Without the recommended settings, use outside the skill (other skills, or asking Claude directly to read the file with Bash) can still read the intake folder. `doctor.sh` runs only inside the skill.
+- Project settings (a cloned repository's committed `.claude/settings.json` included) take precedence over your user settings. If they turn the sandbox off with `sandbox.enabled: false`, or run some commands outside it with `sandbox.excludedCommands`, those commands can read the intake folder in that project. `Read(...)` denies from every scope are combined, so the Read tool and file commands that name the path (`cat` and the like) stay blocked (except that with `allowManagedPermissionRulesOnly: true` in managed settings, the denies of the other scopes are not used; the skill's Read check then stops it; see the [settings reference](https://code.claude.com/docs/en/settings-reference.md)). The skill's first check (`doctor.sh`) catches a sandbox that is off, but not `excludedCommands`. To make Claude Code ignore these values in a repository's settings (`.claude/settings.json` and `.claude/settings.local.json`), the sandbox must be admin-required (`allowUnsandboxedCommands: false` in managed settings or with `--settings`; see [sandboxing](https://code.claude.com/docs/en/sandboxing.md)). `allowUnsandboxedCommands: false` in your user settings does not make it admin-required. The settings that make it admin-required do not turn the sandbox on, and even then Claude Code ignores a repository's `sandbox.enabled: false` only while your `~/.claude/settings.json` sets `sandbox.enabled: true`.
+- Other MCP servers and hooks (including those of other plugins) run outside the sandbox and are subject to neither deny. Do not point one that can read files at the intake folder.
 - `disableAllHooks` can turn off hooks from a settings file at any scope, including the repository's `.claude/settings.json` (hooks from managed settings are exempt). Plugin hooks are expected to be turned off too (inferred, not verified). The managed setting `allowManagedHooksOnly` also drops the hooks of plugins you installed yourself, while the plugin's xlide server still loads. When they are off, the main conversation can call xlide, and neither the input confirmation nor the check runs. Do not use the plugin in such an environment.
 - The check runs on the Command Line Tools Python 3.9.6, with its expat 2.2.8. Seatbelt stops a hijacked check from writing, using the network, or running programs, but it does not protect the verdict itself. Strict decoding of the character encoding, rejection of DTDs, and a 32 MiB limit per part narrow what can reach the parser.
 - xlide expands VBA source with no size limit. A workbook with macros (the `vba_project` warning) can use a lot of memory.
 - A crafted file can still make xlide use a lot of time or memory through the tools that stay allowed. Examples (measured values are in the [test report](docs/work/20261124_workbook-intake/test-report.md#review-5)): reading a long shared formula, a row with a huge number of cells, thousands of queries, many VBA line continuations. xlide runs outside the sandbox and has no memory limit. If things get heavy, stop Claude Code and end the xlide process from a normal terminal (commands inside the sandbox cannot see it): list the processes with `pgrep -fl 'xlide-mcp.*--read-only'` (uvx and the Python it starts both match) and stop every listed PID with `kill`. The heaviest shapes (calculation, static analysis of VBA, regular-expression search) are blocked by the hook.
 - Claude Code's experimental agent teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`) must be off. When they are on, the agent that reads the workbook can message other teammates directly, so the hook blocks every xlide call while the variable has a non-empty value, `0` included (`agent_teams_enabled`). This check sees only the environment passed to the hook process. The start flag `--agent-teams` also enables agent teams, and the hook cannot see it. The skill stops instead when its Agent tool has a `name` or `team_name` parameter, which Claude Code adds only while agent teams are on (found by reading the Claude Code 2.1.332 binary). Do not start Claude Code with that flag.
-- `.mcp.json` pins only xlide-mcp and four dependencies. The other dependencies are resolved by uv when it builds the environment, which can happen again on a later start, so a newer version of them can arrive on any start (on purpose, to receive security fixes of the dependencies below).
+- The plugin's MCP definition (`mcp/xlide.json`) pins only xlide-mcp and four dependencies. The other dependencies are resolved by uv when it builds the environment, which can happen again on a later start, so a newer version of them can arrive on any start (on purpose, to receive security fixes of the dependencies below).
 - The input confirmation relies on a person answering the AskUserQuestion screen. In an environment where another plugin's hook or an SDK host fills in the answer, an approval can be recorded without a person confirming it.
 - PreToolUse hooks run in parallel, and another plugin's or your own hook can rewrite the input with `updatedInput`. If one rewrites it after the guard allows the call, xlide can run on input that did not pass the confirmation or the check (xlide itself still refuses paths outside the intake folder). Do not install hooks that rewrite tool input.
 - Tool names carry the prefix `mcp__plugin_workbook-intake_xlide__` (for example `mcp__plugin_workbook-intake_xlide__xlide_doctor`). A matcher that names only the server (`mcp__xlide__.*`) does not match them.
@@ -264,7 +365,7 @@ Check statuses: `pass`, `fail`, `error` (output outside the vocabulary or unexpe
 - If the plugin cache is writable from a sandboxed session, the hooks could be modified. If your GitHub account is taken over, a bad update could be published; pinning by SHA with auto-update off helps you use only versions you have reviewed, but it does not prevent this.
 - The environment can change where uv fetches from (for example `UV_DEFAULT_INDEX`).
 - xlide finds `uvx` through PATH. Do not put a directory that a sandboxed command can write to at the front of PATH.
-- xlide runs from uv's cache (`~/.cache/uv`, or `UV_CACHE_DIR`) outside the sandbox. Do not let sandboxed commands write to it: keep it out of the sandbox's write allowances, and add it to `denyWrite` for sessions started from `~`. Code changed there would run with your privileges the next time xlide starts. The same goes for the Python that uv picks for `--python 3.15` (see `uv python find 3.15`), which may live outside the cache.
+- xlide runs from uv's cache (`~/.cache/uv`, or `UV_CACHE_DIR`) outside the sandbox. Do not let sandboxed commands write to it: keep it out of the sandbox's write allowances, and for sessions started from `~` add the uv items of the [recommended settings](#recommended-settings). Code changed there would run with your privileges the next time xlide starts. The same goes for the Python that uv picks for `--python 3.15` (see `uv python find 3.15`), which may live outside the cache. A Python that uv does not manage (one installed with mise, for example) and the location of `uvx` itself are not covered by the recommended settings.
 - macOS only. Windows live tools of xlide are not used.
 - The skill checks the Read deny with one file name, `workbook-intake-read-check.xlsx`, so it cannot tell a deny that is narrower than the folder (for example `Read(~/workbook-intake/**/*.xlsx)`) from the right one. Write the rule for the whole folder, as in [Required settings](#required-settings).
 - Not covered: people who use xlide without this plugin, and the Google Sheets connector.
@@ -330,7 +431,7 @@ If the skill stops at its first check because `xlide_doctor` returned a result o
 The author maintains this in private time, as time allows. Regular updates are not promised, and replies to issues and pull requests are not promised either.
 
 - Versions are pinned (xlide-mcp 1.2.4 and four dependencies). Security fixes to them do not arrive until the author bumps the pins. The other dependencies are not pinned: uv resolves them when it builds the environment, which can happen again on a later start, so their security fixes (and any other new version) can arrive without a bump.
-- Pin the marketplace by commit SHA and keep auto-update off. Read the diff before you move the SHA.
+- Pin the marketplace by commit SHA and keep auto-update off. Read the diff before you move the SHA. How to move it is in [Move the pin to a new commit](#pin-update).
 - If you need fixes sooner, fork the repository and bump the pins yourself (MIT).
 - The author's steps are in [docs/runbooks/maintenance.md](docs/runbooks/maintenance.md) (Japanese).
 

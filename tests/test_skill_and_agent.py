@@ -96,6 +96,21 @@ class SkillTest(unittest.TestCase):
         self.assertIn('point to README "Required settings" (under "Install") and stop',
                       paragraphs[read[0]])
 
+    def test_skill_requires_protected_folder_before_step1(self):
+        # README's last install check takes reaching the file-name question (Step 1) as proof
+        # that the sandbox refuses Bash's read of the folder, so Step 0 must stop unless
+        # doctor.sh prints `ok intake_dir_protected`, and must say so before Step 1.
+        paragraphs = self.text.split("\n\n")
+        run = [i for i, p in enumerate(paragraphs) if "scripts/doctor.sh" in p]
+        stop = [i for i, p in enumerate(paragraphs)
+                if p.startswith("Stop") and "`ok intake_dir_protected`" in p]
+        step1 = [i for i, p in enumerate(paragraphs) if p.startswith("## Step 1")]
+        self.assertTrue(run)
+        self.assertTrue(stop)
+        self.assertTrue(step1)
+        self.assertLess(run[0], stop[0])
+        self.assertLess(stop[0], step1[0])
+
     def test_skill_hook_check_uses_prefix(self):
         paragraphs = self.text.split("\n\n")
         check = [p for p in paragraphs if "xlide_doctor" in p and "wrong_caller" in p]
