@@ -1,5 +1,13 @@
 {
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyRead": ["~/workbook-intake"]
+    }
+  },
   "permissions": {
-    "deny": ["Read(~/workbook-intake-probe/**)"]
+    "deny": ["Read(~/workbook-intake-probe/**)", "Read(~/workbook-intake/**)"]
   }
 }

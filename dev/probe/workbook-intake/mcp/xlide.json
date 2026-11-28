@@ -9,7 +9,7 @@
         "--with", "pyofficeeditor==0.4.1",
         "--with", "pyvbaanalysis==3.0.3",
         "--with", "mcp==2.3.0",
-        "xlide-mcp", "--root", "${WORKBOOK_INTAKE_DIR:-~/workbook-intake}", "--read-only"
+        "xlide-mcp", "--root", "${WORKBOOK_INTAKE_DIR:-~/workbook-intake-probe}", "--read-only"
       ],
       "env": {
         "XLIDE_MCP_ALLOW_OUTSIDE_ROOTS": "0"

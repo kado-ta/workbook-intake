@@ -45,3 +45,43 @@ managed settings: この Mac には `/Library/Application Support/ClaudeCode/` �
 - 前の作業の学び（「`Read(...)` の deny があると、直接の `ls` は sandbox より先に権限の判定で拒否される」）は、sandbox が無効のときには合うが、sandbox が有効で両方を置いたときには合わない見込み。インストールの確かめをスキルの確かめに替えた判断は、そのままでよい（`doctor.sh` は sandbox の文だけを通す）。
 
 runbook の「読み込みの拒否の settings」の行を、この結果で書き直した。
+
+> [!NOTE]
+> `/review` で、この 3a は sandbox が無効だったことが分かった（ユーザー設定を外すと、sandbox を有効にするものがなくなる）。元の 3a の狙いは「sandbox が有効なとき、`Read(...)` の deny が Bash にも効くか」なので、別の場合を確かめたことになる。3a の設定を sandbox が有効な形に直し、試し直した（[`/review` の節](#review)の D1）。
+
+<a name="review"></a>
+
+## `/review`
+
+専門レビュー（Testing・Maintainability・Security・Performance・Simplification）、Red Team、敵対的レビュー（Claude）を出した。Codex の外部のパスは、作者の規則により `/review` の中では動かしていない。ベースの取得は、sandbox が `~/.ssh` を読めないため失敗し、手元の `origin/main`（`b3eab00`）を使った。Performance と Simplification は NO FINDINGS。
+
+人の判断（2026-11-29）:
+
+- D1: ユーザー設定を外すのは、deny を比べる 3a・3b のセッションだけにする。1 回目・2 回目は、これまでどおり作者のユーザー設定のもとで行う（比べる値はそのもとで取ったもので、項目 4 の auto mode と項目 11 の sandbox・`blockWritesOutsideWorkingDirectories` はユーザー設定から来ている）。3a・3b の設定ファイルは、sandbox を有効にし、`failIfUnavailable: true` と `allowUnsandboxedCommands: false` を持ち、本物の受取用フォルダ `~/workbook-intake` の `denyRead` と `Read(...)` の deny も持つ。違うのは、ダミーのフォルダに置く規則だけ。3a は sandbox が有効な形で試し直す。
+- D2: probe の MCP の定義の root の既定の値を `~/workbook-intake-probe` にする（`WORKBOOK_INTAKE_DIR` を付け忘れても、本物のフォルダを見ない）。テストで固定する。
+- D3: probe の設定ファイルのテストを、ファイル全体を期待どおりの形と比べるものにし、runbook と probe の README がダミーのフォルダを名指ししていることも確かめる。
+
+| 指摘 | 出どころ | 採否 | 対応 |
+| --- | --- | --- | --- |
+| ユーザー設定を外すと、1 回目・2 回目・3a で sandbox が無効になり、auto mode と `blockWritesOutsideWorkingDirectories` も変わる。元の結果（項目 4・11）と合わなくなり、3a は狙いの場合を確かめられない | Maintainability・敵対的・Red Team | 採用（D1） | 上のとおり |
+| ユーザー設定を外すと、本物の受取用フォルダだけでなく、秘密の場所の deny・uv の場所の拒否・フックも外れる。ブックの移し先もない | Security・敵対的 | 採用（D1） | 3a・3b の設定ファイルに本物のフォルダの守りを入れ、ほかの守りが外れることと、付録のコマンドだけを頼むことを runbook に書いた |
+| `WORKBOOK_INTAKE_DIR` を付け忘れると、probe の xlide が本物のフォルダを見る | Security・敵対的 | 採用（D2） | 既定の値をダミーのフォルダにし、テストを足した。runbook の例のコマンドに変数を書いた |
+| テストの定数と、runbook・probe の README のフォルダがずれても気づけない。余計なキーがあっても通る | Testing | 採用（D3） | テストを直した。直す前に 3 件とも落ちることを確かめた |
+| runbook の `ls` の行が条件を混ぜている（3a は sandbox が無効、3b の中身は Claude が読んだもの、両方の場合の根拠は Linear のコメント） | Maintainability・敵対的 | 採用 | 行に条件を書いた |
+| `WORKBOOK_INTAKE_DIR=~/...` だとシェルが `~` を展開するので、xlide が `~` を展開する経路が通らない | Red Team | 採用 | 引用符で `~` を残すよう書いた。runbook の展開の行に、probe の既定の値が変わったことを書いた |
+| 出力のファイルが前の回のまま残ると、実行されなかったのに結果があるように読める | Red Team | 採用 | ファイル名をセッションとコマンドごとに分け、始める前に消すこと、拒否されても別のコマンドを試さないよう頼むことを書いた |
+| 作業用のディレクトリの親の `.mcp.json` は、設定を外しても読まれる | Red Team | 一部採用 | 親のフォルダに `.mcp.json` がないことを確かめる、と書いた。`~/.claude.json` の MCP のサーバーが `--setting-sources` で外れるかは、後の候補 |
+| probe の後に、本物のプラグインの記録が変わらないことを確かめる手順がない | 敵対的 | 採用 | 前後で `installed_plugins.json` を控える手順を足した |
+| 3b に `failIfUnavailable` がない（sandbox が始められないと、黙って sandbox なしで動く） | 敵対的 | 採用（D1） | 3a・3b の両方に入れた |
+| `pgrep` で見るときに、ほかのセッションの xlide も出る（runbook の env の行） | Red Team | 採用 | 「ほかのセッションを閉じてから」を足した |
+| README の「つながらなかったときは、uv がないか、初回の取得に失敗」が言い切り。`MCP_TIMEOUT` を超えることもある | Security・敵対的 | 採用 | 「原因には…などがあります」にし、`MCP_TIMEOUT` を足した |
+| README の `--tools` で AskUserQuestion が外れる、は推測 | 敵対的 | 採用 | 「見込み（確かめていません）」にした |
+| settings の `permissions.deny` で MCP のツールを外す場合が、手順 3 にない | 敵対的・Red Team | 採用 | 見込みとして書いた |
+| 残った xlide を見分けにくい。IDE やデスクトップのアプリのセッションも「ほかのセッション」 | 敵対的 | 一部採用 | 「IDE やデスクトップのアプリのものを含む」を足した。親のプロセスで見分ける方法は確かめていないので書かない |
+| 手順 5 の条件が狭い（名前でなく同じコマンドで外される。user・local のものには `disabledMcpjsonServers` が効かない） | Red Team | 後の候補 | 直し方を確かめていない |
+| probe を作業コピーから入れ、設定も作業コピーから読む（runbook の、きれいな複製で動かす方針と合わない） | Red Team | 後の候補 | この PR より前からの手順 |
+| managed settings の確かめ方（MDM・server-managed、`/status`） | 敵対的 | 後の候補 | 確かめ方をドキュメントで確かめていない |
+| ダミーのフォルダと作業用のディレクトリの名前が似ている | Red Team（確信度 3） | 不採用 | 付録。本物のブックは巻き込まない |
+| `dev/probe/README.md` の "will carry them" が古い | 敵対的 | 報告だけ | この PR で変えていない行 |
+
+QA（functional）: 全体のテスト、足したテストが壊れた設定（3b に `enabled` がない、3a・3b が本物のフォルダを名指しする）で落ちること、リンクとアンカーを確かめた。証跡は Git 管理外の `.gstack/tmp/qa-reports/` にある。直した後に取り直す。
