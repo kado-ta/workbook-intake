@@ -75,6 +75,16 @@ class ReadmeTest(unittest.TestCase):
             self.assertTrue(settings["sandbox"]["filesystem"]["denyRead"], name)
             self.assertTrue(settings["permissions"]["deny"], name)
 
+    def test_required_settings_turn_off_unsandboxed_retry(self):
+        # With the default true, Claude can retry a command outside the sandbox, and an allow
+        # rule, bypassPermissions or the auto mode classifier approves the retry with no prompt.
+        # A script that opens the folder does not name it, so the Read deny does not stop it.
+        for name, text in (("README.md", EN), ("README.ja.md", JA)):
+            start = text.index('<a name="required-settings"></a>')
+            blocks = re.findall(r"```json\n(.*?)\n```", text[start:], flags=re.S)
+            settings = json.loads(blocks[0])
+            self.assertIs(settings["sandbox"].get("allowUnsandboxedCommands"), False, name)
+
     def test_recommended_settings_example_guards_folder_and_uv(self):
         # The Read deny of the required settings already stops Edit and Write on the folder;
         # the Edit deny adds NotebookEdit. The uv locations hold code that xlide runs outside
@@ -117,6 +127,21 @@ class ReadmeTest(unittest.TestCase):
             required = first_json(text, "required-settings")
             example = first_json(text, "recommended-settings")
             self.assertEqual(missing(required, example), [], name)
+
+    def test_another_folder_example_matches_required_settings(self):
+        # The example shows the required settings after the folder change. Compare it with the
+        # required-settings block with the paths changed, so a key added there later is caught
+        # when the example is not updated. The example sits in a list item, so its fences are
+        # indented. Compare the serialized forms: as dicts, a 0 in the example would equal false.
+        def first_json(text, anchor):
+            start = text.index('<a name="%s"></a>' % anchor)
+            return re.findall(r"```json\n(.*?)\n\s*```", text[start:], flags=re.S)[0]
+
+        for name, text in (("README.md", EN), ("README.ja.md", JA)):
+            required = first_json(text, "required-settings").replace("~/workbook-intake", "~/received")
+            example = first_json(text, "another-folder")
+            self.assertEqual(json.dumps(json.loads(example), sort_keys=True),
+                             json.dumps(json.loads(required), sort_keys=True), name)
 
     def test_install_names_both_scopes_and_files(self):
         for name, text in (("README.md", EN), ("README.ja.md", JA)):
