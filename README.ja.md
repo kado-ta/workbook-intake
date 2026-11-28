@@ -180,7 +180,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 
 ### 推奨の設定
 
-- `"sandbox": {"failIfUnavailable": true}`: ドキュメントによると、sandbox が使えないとき、sandbox なしで動かさずに、Claude Code が起動を止めます。
+- `"sandbox": {"failIfUnavailable": true}`: ドキュメントによると、`sandbox.enabled` が `true` なのに、プラットフォームが対応していないか、起動のときの依存の確かめに失敗して sandbox を始められないとき、Claude Code は sandbox なしで動かさずに、起動を止めます。その確かめを通った後に初期化に失敗したときは、セッションは続き、sandbox の中で動かすコマンドを拒否します（[settings-reference](https://code.claude.com/docs/en/settings-reference.md) の `sandbox.failIfUnavailable`）。
 - `"sandbox": {"filesystem": {"denyWrite": ["~/workbook-intake"]}}`: sandbox の中のコマンドが、このフォルダに書けないようにします（`~` で起動したセッションで効きます）。
 - `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: Claude の組み込みのファイル編集ツール（Edit・Write・NotebookEdit）に、このフォルダを書き換えさせないようにします。Bash は `denyWrite` が止め、MCP サーバーはどちらの規則も受けません。ドキュメントによると、必須の設定の `Read(...)` の deny は、同じパスへの Edit・Write ツールの書き込みも止めますが、NotebookEdit は止めません。
 - uv の場所（`~/.cache/uv` と `~/.local/share/uv`）の `denyWrite` と `Edit(...)` の deny: xlide は、uv のキャッシュ（`~/.cache/uv`）にあるコードと、uv が入れる Python とツール（`~/.local/share/uv` の下）を、sandbox の外で、あなたの権限で動かします。`~` で起動したセッションでは、sandbox の中のコマンドと Edit・Write ツールがここに書けるので、両方で止めます。場所は `uv cache dir`、`uv python dir`、`uv tool dir` で確かめ、違えば（`UV_CACHE_DIR` などで変えられます）その場所に合わせてください。`UV_CACHE_DIR`・`UV_PYTHON_INSTALL_DIR`・`UV_TOOL_DIR` は、sandbox から書ける場所（作業ディレクトリや `$TMPDIR`）に向けないでください。settings の `env` で向けると、プラグインの xlide にも届きます。
@@ -361,7 +361,7 @@ Google スプレッドシートは直接読みません。`.xlsx` でダウン�
 - 利用者が入れた mod（コードでフックを登録するプラグイン）のうち、ツールの呼び出しを承認するもの（`tool.check` で `allow` を返すもの）は、組み込みの guard が読み込まれない環境で、このプラグインのフックの拒否を上書きできます。deny の規則が拒否する呼び出しの一部も通せます（どれかはドキュメントに書かれていません）。guard が既定で読み込まれるのは、managed settings か `managed-mcp.json` があるとき、または Team か Enterprise のプランの `/login` で動くときです。どれもない環境（個人のプランのログイン、API キー、長期の `CLAUDE_CODE_OAUTH_TOKEN` など）では読み込まれません（[permissions](https://code.claude.com/docs/en/permissions.md) の "Precedence among rules, hooks, and mods"）。guard が読み込まれても、組織の mod は上書きでき、管理者は managed settings で guard を外したり、利用者の mod に上書きを許したりできます（[mod の管理](https://code.claude.com/docs/en/plugins/mods/admin.md)）。ツールの呼び出しを承認する mod を入れないでください。スキルの最初の確かめで分かるのは、メインの会話からの `xlide_doctor` の拒否を上書きする mod だけです。ほかの呼び出しだけを承認する mod は見分けられません。
 - 検査は、Command Line Tools の Python 3.9.6 と、その expat 2.2.8 で動きます。Seatbelt は、乗っ取られた検査の書き込み・通信・実行を止めますが、判定そのものは守りません。文字コードの厳密な復号、DTD の拒否、1 部品 32 MiB の上限で、届く面を狭くしています。
 - VBA のソースは、xlide が上限なしに展開します。マクロのブック（`vba_project` の警告）は、メモリを多く使うことがあります。
-- 細工したファイルで、許可しているツールを通して、xlide が多くの時間やメモリを使うことがまだありえます。例（測った値は[テストレポート](docs/work/20261124_workbook-intake/test-report.md#review-5)にあります）: 長い共有数式を読む、1 行に大量のセルがある、クエリが数千件ある、VBA の行の継続が多い。xlide は sandbox の外で動き、メモリの上限がありません。重くなったら Claude Code を止め、通常のターミナルで xlide のプロセスを終えてください（sandbox の中のコマンドからは見えません）。`pgrep -fl 'xlide-mcp.*--read-only'` でプロセスを一覧し（uvx と、それが起動する Python の両方が出ます）、出た PID をすべて `kill` で止めます。最も重い形（計算、VBA の静的な解析、正規表現の検索）はフックが止めます。
+- 細工したファイルで、許可しているツールを通して、xlide が多くの時間やメモリを使うことがまだありえます。例（測った値は[テストレポート](docs/work/20261124_workbook-intake/test-report.md#review-5)にあります）: 長い共有数式を読む、1 行に大量のセルがある、クエリが数千件ある、VBA の行の継続が多い。xlide は sandbox の外で動き、メモリの上限がありません。重くなったら、そのセッションの Claude Code を止めて閉じます。それでも xlide のプロセスが残っていれば、通常のターミナルで、残ったものだけを止めます（sandbox の中のコマンドからは見えません）。`pgrep -fl 'xlide-mcp.*--read-only'` でプロセスを一覧します（uvx と、それが起動する Python の両方が出ます）。ほかの Claude Code のセッションが動いていると、その xlide も出ます。どれが残ったものか分からなければ、ほかのセッションも閉じてから一覧し直し、出た PID を `kill` で止めます。Claude Code を閉じたときに xlide も終わるかは、確かめていません。最も重い形（計算、VBA の静的な解析、正規表現の検索）はフックが止めます。
 - エージェントのチーム（実験的な機能、`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`）は切ってください。有効にすると、ブックを読むエージェントがほかの仲間に直接話しかけられることがあるため、この変数が空でない値（`0` を含む）を持つ間は、フックがすべての xlide の呼び出しを止めます（`agent_teams_enabled`）。この確かめは、フックのプロセスに渡る環境だけを見ます。起動の引数 `--agent-teams` でもエージェントのチームは有効になり、そのときフックは見分けられません。その代わりに、スキルは、Agent ツールに `name` か `team_name` の引数があると止まります。Claude Code は、エージェントのチームが有効な間だけ、これらの引数を足します（Claude Code 2.1.332 の本体を読んで確かめました）。`--agent-teams` を付けて Claude Code を起動しないでください。
 - プラグインの MCP の定義（`mcp/xlide.json`）が固定するのは xlide-mcp と 4 つの依存だけです。ほかの依存は、uv が環境を作るときに解決します。後の起動で作り直すこともあるので、新しい版はどの起動でも入りえます（下の依存のセキュリティの修正を受け取るため）。
 - 入力の確認は、AskUserQuestion の画面に人が答えることに頼ります。ほかのプラグインのフックや SDK のホストが答えを埋める環境では、人の確認なしに承認が記録されることがあります。
@@ -434,7 +434,17 @@ xlide を守るフックの拒否（`workbook-intake: <理由>`。必要なら�
 
 インストールの最後の確かめで、`/sandbox` の Overrides のタブの今の値が "Strict sandbox mode" でないときは、`allowUnsandboxedCommands: false` が読み込まれていないか、より優先される設定（managed settings や `--settings` など）が `true` にしています。選べない表示で、"Current setting" が "Allow unsandboxed fallback" なら、上位の設定が決めています。どちらでも、スキルの確かめは通ることがあります。直せないときは、このプラグインを使わないでください。`/sandbox` は対話のセッションでしか開けないので、`-p` や Agent SDK で使うときも、同じ settings で起動した対話のセッションで確かめます。
 
-`doctor.sh` の項目: `macos`（macOS ではない）、`uvx`（uv が PATH にない）、`python3`（Command Line Tools がない、またはその python が root の持ち物でない）、`sandbox_exec`（`/usr/bin/sandbox-exec` がない）、`intake_dir_protected`（Bash による受取用フォルダの一覧を sandbox が拒否しなかった。必須の設定がない、sandbox が無効、フォルダがない）。xlide のツールが見えないときは、uv がない、初回の取得に失敗した、プロジェクトの `xlide` にプラグインのものが外された、のどれかです（[プロジェクトの xlide](#project-xlide)を見てください）。
+`doctor.sh` の項目: `macos`（macOS ではない）、`uvx`（uv が PATH にない）、`python3`（Command Line Tools がない、またはその python が root の持ち物でない）、`sandbox_exec`（`/usr/bin/sandbox-exec` がない）、`intake_dir_protected`（Bash による受取用フォルダの一覧を sandbox が拒否しなかった。必須の設定がない、sandbox が無効、フォルダがない）。
+
+xlide のツールが見えないときは、次の順に見ます。
+
+1. `/mcp` で、`plugin:workbook-intake:xlide` の状態を見ます。つながる途中なら、つながってからスキルを始め直します（MCP のサーバーは既定で裏でつながり、つながったものからツールが使えるようになります。初回は、uvx が Python とパッケージを取得するので時間がかかります）。つながらなかったときは、uv がないか、初回の取得に失敗しています。無効になっていれば（`/mcp` で切った、`disabledMcpServers`）、`/mcp` で有効にし直します（[mcp](https://code.claude.com/docs/en/mcp.md)）。
+2. `/plugin` の Errors のタブで、プラグインの読み込みのエラーを見ます。
+3. 起動のしかたを見ます。`--safe-mode` では、プラグインも MCP のサーバーも読み込まれません。`--strict-mcp-config` ではプラグインのサーバーが外れ、`--disallowedTools` に `mcp__*` などを渡すと MCP のツールが外れます（[cli-reference](https://code.claude.com/docs/en/cli-reference.md)）。
+4. 管理設定を見ます。`managed-mcp.json` があると、プラグインの MCP のサーバーは使えません。managed settings の `deniedMcpServers` に当たるサーバーと、`allowedMcpServers` があるときにそこに入っていないサーバーは、`/mcp` から消えます（[managed-mcp](https://code.claude.com/docs/en/managed-mcp.md)）。
+5. `/mcp` に、プラグインのもの（`plugin:workbook-intake:xlide`）がなく、名前が `xlide` だけのサーバーがあるなら、[プロジェクトの xlide](#project-xlide)を見てください。
+
+スキルは AskUserQuestion で入力の確認を求めるので、AskUserQuestion が使えないセッション（`permissions.denyInsteadOfPrompting` が `true`、`--tools` に挙げていない、`--disallowedTools` で外した）では進められません。
 
 <a name="maintenance"></a>
 
