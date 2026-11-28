@@ -12,6 +12,7 @@ created: 2026-11-29
 - 課題: KAD-45（Linear）。本文の 1（プライバシーの保護での `ok`）と 4（フォルダの検証を早める）は、KAD-53 に分けた（2026-11-29 の人の判断）
 - 出どころ: [kado-ta/workbook-intake#6](https://github.com/kado-ta/workbook-intake/pull/6) の Codex の challenge（[試験記録の 2 回目](../20261128_dotfiles-pr161-followup/test-report.md#codex-2)）と、KAD-45 のコメント
 - 調査: [research-claude-code-docs.md](research-claude-code-docs.md)
+- 試験記録: [test-report.md](test-report.md)
 - 変える文書: [README.ja.md](../../../README.ja.md)、[README.md](../../../README.md)、[docs/runbooks/maintenance.md](../../runbooks/maintenance.md)、`dev/probe/settings/`、`dev/probe/README.md`、`tests/test_manifests.py`
 
 <a name="goal"></a>
