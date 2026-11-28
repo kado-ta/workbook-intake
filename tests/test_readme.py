@@ -75,6 +75,20 @@ class ReadmeTest(unittest.TestCase):
             self.assertTrue(settings["sandbox"]["filesystem"]["denyRead"], name)
             self.assertTrue(settings["permissions"]["deny"], name)
 
+    def test_recommended_settings_example_guards_folder_and_uv(self):
+        # The Read deny of the required settings already stops Edit and Write on the folder;
+        # the Edit deny adds NotebookEdit. The uv locations hold code that xlide runs outside
+        # the sandbox, so neither sandboxed commands nor the edit tools may write there.
+        for name, text in (("README.md", EN), ("README.ja.md", JA)):
+            start = text.index('<a name="recommended-settings"></a>')
+            blocks = re.findall(r"```json\n(.*?)\n```", text[start:], flags=re.S)
+            settings = json.loads(blocks[0])
+            deny = settings["permissions"]["deny"]
+            deny_write = settings["sandbox"]["filesystem"]["denyWrite"]
+            for path in ("~/workbook-intake", "~/.cache/uv", "~/.local/share/uv"):
+                self.assertIn(path, deny_write, name)
+                self.assertIn("Edit(%s/**)" % path, deny, name)
+
     def test_install_names_both_scopes_and_files(self):
         for name, text in (("README.md", EN), ("README.ja.md", JA)):
             start = text.index('<a name="install"></a>')

@@ -141,13 +141,34 @@ Add both to the settings file of the way you chose (`~/.claude/settings.json`, o
 }
 ```
 
+<a name="recommended-settings"></a>
+
 ### Recommended settings
 
 - `"sandbox": {"allowUnsandboxedCommands": false}`: according to the Claude Code documentation, Claude Code then ignores requests to run a command outside the sandbox. I could not isolate its effect in my own check.
 - `"sandbox": {"failIfUnavailable": true}`: according to the documentation, Claude Code refuses to start when the sandbox is unavailable, instead of running unsandboxed.
 - `"sandbox": {"filesystem": {"denyWrite": ["~/workbook-intake"]}}`: keeps sandboxed commands from writing to the folder, which matters for sessions started from `~`.
+- `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: keeps every tool from changing the folder. According to the documentation, the `Read(...)` deny of the required settings also stops the Edit and Write tools on the same path, but not NotebookEdit.
+- `denyWrite` and `Edit(...)` denies for uv's locations (`~/.cache/uv` and `~/.local/share/uv`): xlide runs code from uv's cache (`~/.cache/uv`) and the Python and tools that uv installs (under `~/.local/share/uv`) outside the sandbox, with your privileges. In a session started from `~`, sandboxed commands and the Edit and Write tools can write there, so deny both. Check the locations with `uv cache dir`, `uv python dir` and `uv tool dir`; if they differ (`UV_CACHE_DIR` and similar can move them), use those paths instead.
 
-I wrote the `failIfUnavailable` and `denyWrite` forms from the documented key names, not from a tested example. These sandbox keys are listed in the [settings reference](https://code.claude.com/docs/en/settings-reference.md) (`sandbox.filesystem.denyRead`, `sandbox.filesystem.denyWrite`, `sandbox.failIfUnavailable`, `sandbox.allowUnsandboxedCommands`) and in [sandboxing](https://code.claude.com/docs/en/sandboxing.md).
+To add them all at once (add them to your existing settings):
+
+```json
+{
+  "sandbox": {
+    "allowUnsandboxedCommands": false,
+    "failIfUnavailable": true,
+    "filesystem": {
+      "denyWrite": ["~/workbook-intake", "~/.cache/uv", "~/.local/share/uv"]
+    }
+  },
+  "permissions": {
+    "deny": ["Edit(~/workbook-intake/**)", "Edit(~/.cache/uv/**)", "Edit(~/.local/share/uv/**)"]
+  }
+}
+```
+
+I wrote the `failIfUnavailable` form from the documented key name, not from a tested example. The `denyWrite` and `Edit(...)` forms were also used in the settings of a check on 2026-11-28 ([record](docs/work/20261128_dotfiles-pr161-followup/research-path-escape.md), in Japanese; their own effect was not isolated). These sandbox keys are listed in the [settings reference](https://code.claude.com/docs/en/settings-reference.md) (`sandbox.filesystem.denyRead`, `sandbox.filesystem.denyWrite`, `sandbox.failIfUnavailable`, `sandbox.allowUnsandboxedCommands`) and in [sandboxing](https://code.claude.com/docs/en/sandboxing.md).
 
 <a name="another-folder"></a>
 
@@ -264,7 +285,7 @@ Check statuses: `pass`, `fail`, `error` (output outside the vocabulary or unexpe
 - If the plugin cache is writable from a sandboxed session, the hooks could be modified. If your GitHub account is taken over, a bad update could be published; pinning by SHA with auto-update off helps you use only versions you have reviewed, but it does not prevent this.
 - The environment can change where uv fetches from (for example `UV_DEFAULT_INDEX`).
 - xlide finds `uvx` through PATH. Do not put a directory that a sandboxed command can write to at the front of PATH.
-- xlide runs from uv's cache (`~/.cache/uv`, or `UV_CACHE_DIR`) outside the sandbox. Do not let sandboxed commands write to it: keep it out of the sandbox's write allowances, and add it to `denyWrite` for sessions started from `~`. Code changed there would run with your privileges the next time xlide starts. The same goes for the Python that uv picks for `--python 3.15` (see `uv python find 3.15`), which may live outside the cache.
+- xlide runs from uv's cache (`~/.cache/uv`, or `UV_CACHE_DIR`) outside the sandbox. Do not let sandboxed commands write to it: keep it out of the sandbox's write allowances, and for sessions started from `~` add the uv items of the [recommended settings](#recommended-settings). Code changed there would run with your privileges the next time xlide starts. The same goes for the Python that uv picks for `--python 3.15` (see `uv python find 3.15`), which may live outside the cache. A Python that uv does not manage (one installed with mise, for example) and the location of `uvx` itself are not covered by the recommended settings.
 - macOS only. Windows live tools of xlide are not used.
 - The skill checks the Read deny with one file name, `workbook-intake-read-check.xlsx`, so it cannot tell a deny that is narrower than the folder (for example `Read(~/workbook-intake/**/*.xlsx)`) from the right one. Write the rule for the whole folder, as in [Required settings](#required-settings).
 - Not covered: people who use xlide without this plugin, and the Google Sheets connector.

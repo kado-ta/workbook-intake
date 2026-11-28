@@ -145,13 +145,34 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
 }
 ```
 
+<a name="recommended-settings"></a>
+
 ### 推奨の設定
 
 - `"sandbox": {"allowUnsandboxedCommands": false}`: Claude Code のドキュメントによると、sandbox の外でコマンドを動かす要求を、Claude Code が無視するようになります。自分の確認では、この設定の効果だけを切り分けられていません。
 - `"sandbox": {"failIfUnavailable": true}`: ドキュメントによると、sandbox が使えないとき、sandbox なしで動かさずに、Claude Code が起動を止めます。
 - `"sandbox": {"filesystem": {"denyWrite": ["~/workbook-intake"]}}`: sandbox の中のコマンドが、このフォルダに書けないようにします（`~` で起動したセッションで効きます）。
+- `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: どのツールにも、このフォルダを書き換えさせないようにします。ドキュメントによると、必須の設定の `Read(...)` の deny は、同じパスへの Edit・Write ツールの書き込みも止めますが、NotebookEdit は止めません。
+- uv の場所（`~/.cache/uv` と `~/.local/share/uv`）の `denyWrite` と `Edit(...)` の deny: xlide は、uv のキャッシュ（`~/.cache/uv`）にあるコードと、uv が入れる Python とツール（`~/.local/share/uv` の下）を、sandbox の外で、あなたの権限で動かします。`~` で起動したセッションでは、sandbox の中のコマンドと Edit・Write ツールがここに書けるので、両方で止めます。場所は `uv cache dir`、`uv python dir`、`uv tool dir` で確かめ、違えば（`UV_CACHE_DIR` などで変えられます）その場所に合わせてください。
 
-`failIfUnavailable` と `denyWrite` の書き方は、動かして確かめた例ではなく、ドキュメントにあるキー名から書いたものです。これらのキーは、[settings の一覧](https://code.claude.com/docs/en/settings-reference.md)（`sandbox.filesystem.denyRead`・`sandbox.filesystem.denyWrite`・`sandbox.failIfUnavailable`・`sandbox.allowUnsandboxedCommands`）と[sandboxing](https://code.claude.com/docs/en/sandboxing.md)にあります。
+まとめて足すときは、次のようになります（今の settings に足してください）。
+
+```json
+{
+  "sandbox": {
+    "allowUnsandboxedCommands": false,
+    "failIfUnavailable": true,
+    "filesystem": {
+      "denyWrite": ["~/workbook-intake", "~/.cache/uv", "~/.local/share/uv"]
+    }
+  },
+  "permissions": {
+    "deny": ["Edit(~/workbook-intake/**)", "Edit(~/.cache/uv/**)", "Edit(~/.local/share/uv/**)"]
+  }
+}
+```
+
+`failIfUnavailable` の書き方は、動かして確かめた例ではなく、ドキュメントにあるキー名から書いたものです。`denyWrite` と `Edit(...)` の deny は、2026-11-28 の試験の settings でも使いました（[試験の記録](docs/work/20261128_dotfiles-pr161-followup/research-path-escape.md)。それらの効果だけは切り分けていません）。これらのキーは、[settings の一覧](https://code.claude.com/docs/en/settings-reference.md)（`sandbox.filesystem.denyRead`・`sandbox.filesystem.denyWrite`・`sandbox.failIfUnavailable`・`sandbox.allowUnsandboxedCommands`）と[sandboxing](https://code.claude.com/docs/en/sandboxing.md)にあります。
 
 <a name="another-folder"></a>
 
@@ -268,7 +289,7 @@ Google スプレッドシートは直接読みません。`.xlsx` でダウン�
 - プラグインのキャッシュが sandbox から書ける環境では、フックを書き換えられます。GitHub のアカウントが乗っ取られると、悪い更新を配られうるので、SHA で固定して自動更新を切っておくと、自分で確かめた版だけを使いやすくなりますが、防げるわけではありません。
 - uv の取得元は、環境変数（`UV_DEFAULT_INDEX` など）で変えられます。
 - xlide は `uvx` を PATH から探して起動します。PATH の先頭に、sandbox から書ける場所を置かないでください。
-- xlide は、uv のキャッシュ（`~/.cache/uv`、または `UV_CACHE_DIR`）から、sandbox の外で動きます。sandbox のコマンドからそこへ書けないようにしてください。sandbox の書き込みの許可に入れず、`~` で起動するセッションでは `denyWrite` に足します。そこで書き換えられたコードは、次に xlide が起動したときに、あなたの権限で動きます。`--python 3.15` で uv が選ぶ Python（`uv python find 3.15` で確かめられます）も同じで、キャッシュの外にあることがあります。
+- xlide は、uv のキャッシュ（`~/.cache/uv`、または `UV_CACHE_DIR`）から、sandbox の外で動きます。sandbox のコマンドからそこへ書けないようにしてください。sandbox の書き込みの許可に入れず、`~` で起動するセッションでは[推奨の設定](#recommended-settings)の uv の項目を足します。そこで書き換えられたコードは、次に xlide が起動したときに、あなたの権限で動きます。`--python 3.15` で uv が選ぶ Python（`uv python find 3.15` で確かめられます）も同じで、キャッシュの外にあることがあります。uv が管理しない Python（mise などで入れたもの）と、`uvx` 自身の置き場所は、推奨の設定では守れません。
 - macOS だけです。xlide の Windows 向けの live 系のツールは使いません。
 - スキルは Read の deny を `workbook-intake-read-check.xlsx` という 1 つの名前で確かめるので、フォルダより狭い deny（例: `Read(~/workbook-intake/**/*.xlsx)`）は、正しい規則と見分けられません。規則は、[必須の設定](#required-settings)のとおりフォルダ全体に書いてください。
 - 守りの対象外: このプラグインなしで xlide を使う人、Google Sheets のコネクタ。
