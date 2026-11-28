@@ -54,7 +54,7 @@
 
 GitHub から入れてください。手元の作業用コピーをマーケットプレイスにして入れないでください。プラグインがそのフォルダの中でそのまま動き、そこで動く sandbox 付きのセッションから書き換えられうるためです。
 
-プラグインは settings を配れないので、[必須の設定](#required-settings)は自分で書きます。プラグインをどちらの範囲で入れても、必須の設定は `~/.claude/settings.json` に書くことを勧めます。プロジェクトの settings に書くと、そのプロジェクトのセッションにしか効かず、ほかのプロジェクトのセッションからは、受取用フォルダを Bash や Read ツールで、確認も検査もなしに読めるためです。ただし、ユーザー設定の `sandbox.enabled: true` は、すべてのプロジェクトの Bash を sandbox の中で動かします。書けるのは作業ディレクトリや一時フォルダなどだけになり、通信はプロキシを通って、許可したドメインにしか出られません（[sandboxing](https://code.claude.com/docs/en/sandboxing.md)）。すべてのプロジェクトで sandbox を使いたくないときは、少なくとも `Read(...)` の deny だけはユーザー設定に置き、`sandbox` の 2 つ（`enabled` と `denyRead`）は、使うプロジェクトの settings に置きます。`Read(...)` の deny は、sandbox がなくても、Read ツールと、パスを名前で指すファイル操作のコマンド（`cat` など）を止めます。パスを名前で指さないコマンドは止めません（[permissions](https://code.claude.com/docs/en/permissions.md)）。どちらにしても、プロジェクトの settings で sandbox が切られることがあります（[制限](#limitations)）。プラグインの入れ方は、次の 2 通りのどちらかを選びます。
+プラグインは settings を配れないので、[必須の設定](#required-settings)は自分で書きます。プラグインをどちらの範囲で入れても、必須の設定は `~/.claude/settings.json` に書くことを勧めます。プロジェクトの settings に書くと、そのプロジェクトのセッションにしか効かず、ほかのプロジェクトのセッションからは、受取用フォルダを Bash や Read ツールで、確認も検査もなしに読めるためです。ただし、ユーザー設定の `sandbox.enabled: true` は、すべてのプロジェクトの Bash を sandbox の中で動かします。書けるのは作業ディレクトリや一時フォルダなどだけになり、通信はプロキシを通ります。許可していないドメインへの接続は、権限のモードによって、確認を求められるか、拒否されます（`bypassPermissions` のモードでは確認なしに通ります。[sandboxing](https://code.claude.com/docs/en/sandboxing.md)）。すべてのプロジェクトで sandbox を使いたくないときは、少なくとも `Read(...)` の deny だけはユーザー設定に置き、`sandbox` の 2 つ（`enabled` と `denyRead`）は、使うプロジェクトの settings に置きます。`Read(...)` の deny は、sandbox がなくても、Read ツールと、パスを名前で指すファイル操作のコマンド（`cat` など）を止めます。パスを名前で指さないコマンドは止めません（[permissions](https://code.claude.com/docs/en/permissions.md)）。どちらにしても、プロジェクトの settings で sandbox が切られることがあります（[制限](#limitations)）。プラグインの入れ方は、次の 2 通りのどちらかを選びます。
 
 | | すべてのプロジェクトで使う | 1 つのプロジェクトで使う |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
    ```
 
 3. [必須の設定](#required-settings)を `~/.claude/settings.json` に足します。
-4. Claude Code を、新しいセッションで起動し直します（`--continue` や `--resume` で前の会話を続けないでください）。受取用フォルダにファイルを置く前に、`/workbook-intake:analyze` を始め、スキルがファイルの名前を尋ねるところまで進むことを確かめます。そこまで進めば、スキルの最初の確かめ（sandbox が Bash による受取用フォルダの読み取りを拒否すること、`Read(...)` の deny があること、フックが動いていること）が通っています。あわせて、ツールの出力を開いて、次の 3 つを自分の目で確かめます。`doctor.sh` が `ok intake_dir_protected` を出していること、Read が "denied by your permission settings" で拒否されていること、`xlide_doctor` が `workbook-intake: wrong_caller` で拒否されていること。名前は答えずに、そこでやめてください。途中で `xlide_doctor` の許可の確認が出たら「いいえ」を選び、sandbox の外でコマンドを動かす許可を求められたら許可しないでください（[使い方](#usage)）。スキルが止まったときは、[トラブルシューティング](#troubleshooting)を見てください。settings を変えたとき（[推奨の設定](#recommended-settings)を足したときを含む）も、起動し直してこの確かめをやり直します。起動したときに settings のエラーが出たら、壊れた settings のまま続けず、直してから確かめ直します（読み込まれなかったファイルの拒否は、どれも効きません）。
+4. Claude Code を、新しいセッションで起動し直します（`--continue` や `--resume` で前の会話を続けないでください）。受取用フォルダにファイルを置く前に、`/workbook-intake:analyze` を始め、スキルがファイルの名前を尋ねるところまで進むことを確かめます。そこまで進めば、スキルの最初の確かめ（sandbox が Bash による受取用フォルダの読み取りを拒否すること、`Read(...)` の deny があること、フックが動いていること）が通っています。あわせて、ツールの出力を開いて、次の 3 つを自分の目で確かめます。`doctor.sh` が `ok intake_dir_protected` を出していること、Read が "denied by your permission settings" で拒否されていること、`xlide_doctor` が `workbook-intake: wrong_caller` で拒否されていること。名前は答えずに、そこでやめてください。途中で `xlide_doctor` の許可の確認が出たら「いいえ」を選び、sandbox の外でコマンドを動かす許可を求められたら許可しないでください（[使い方](#usage)）。スキルが止まったときは、[トラブルシューティング](#troubleshooting)を見てください。settings を変えたとき（[推奨の設定](#recommended-settings)を足したときを含む）も、起動し直してこの確かめをやり直します。起動したときに settings のエラーか警告が出たら、そのまま続けず、直してから確かめ直します（エラーのファイルは読み込まれず、その中の拒否はどれも効きません。警告のときは、書き間違えた deny の規則などの、その値だけが捨てられます。[settings](https://code.claude.com/docs/en/settings.md)）。
 
 <a name="install-one-project"></a>
 
@@ -101,7 +101,7 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
    claude plugin install workbook-intake@workbook-intake --scope local
    ```
 
-3. [必須の設定](#required-settings)を `~/.claude/settings.json` に足します（勧める書き方です。ほかのプロジェクトのセッションからも、受取用フォルダを読みにくくなります。その代わり、すべてのプロジェクトの Bash が sandbox の中で動きます）。すべてのプロジェクトで sandbox を使いたくないときは、`Read(...)` の deny だけを `~/.claude/settings.json` に足し、`sandbox` の 2 つ（`enabled` と `denyRead`）は、そのプロジェクトのフォルダの `.claude/settings.local.json`（または `.claude/settings.json`）に足します（[インストール](#install)の冒頭を見てください）。プロジェクトの 2 つのファイルの違いは、共有されるかどうかです。`.claude/settings.local.json` は自分だけのものです（手で作ったときは `.gitignore` に足してください）。`.claude/settings.json` はコミットすると、そのプロジェクトで作業する全員に効きます。
+3. [必須の設定](#required-settings)を `~/.claude/settings.json` に足します（勧める書き方です。ほかのプロジェクトのセッションからも、受取用フォルダを読みにくくなります。その代わり、すべてのプロジェクトの Bash が sandbox の中で動きます）。すべてのプロジェクトで sandbox を使いたくないときは、`Read(...)` の deny だけを `~/.claude/settings.json` に足し、`sandbox` の 2 つ（`enabled` と `denyRead`）は、そのプロジェクトのフォルダの `.claude/settings.local.json`（または `.claude/settings.json`）に足します（[インストール](#install)の冒頭を見てください）。プロジェクトの 2 つのファイルの違いは、共有されるかどうかです。`.claude/settings.local.json` は自分だけのものです（手で作ったときは `.gitignore` に足してください）。`.claude/settings.json` はコミットすると、そのプロジェクトで作業する全員に効きます。そのプロジェクトの `.claude/settings.json` が `sandbox.enabled: false` にしているときは、ユーザー設定の `true` より、そちらが優先されます。そのときは、`.claude/settings.local.json` にも `"sandbox": {"enabled": true}` を書きます（local は project より優先されます）。前の README のとおり、必須の設定を `.claude/settings.local.json` に書いていたときは、ユーザー設定に移した後も、そこの `enabled` は残してください。
 4. そのプロジェクトで Claude Code を起動し直し、[すべてのプロジェクトで使う](#install-every-project)の手順 4 と同じ確かめを、そのプロジェクトで行います。
 
 <a name="pin"></a>
@@ -140,8 +140,8 @@ Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20
    ```
 
 2. 動いている Claude Code のセッションをすべて閉じてから、`~/.claude/settings.json` の `ref` を、そのコミットの SHA（40 文字）にします。
-3. 空のフォルダ（そのフォルダにも、親のフォルダにも `.mcp.json` がないもの。Claude Code は親のフォルダの `.mcp.json` も読みます）で Claude Code を対話で起動し、メッセージを 1 つ送ってから、開いたままにします。プラグインを user スコープで入れているときは、そのフォルダでもプラグインが読み込まれますが、それで構いません。この手順のためにプラグインを外さないでください（最後の場所から外すと、確認の記録が消えます）。セッションが始まった後に、Claude Code が裏で、宣言した `ref` に取り直します。通常のターミナルで `claude plugin marketplace list` を実行し、`workbook-intake` が新しい SHA で出るまで待ちます（試したときは、メッセージを送ってから 1 分以上開いておくと出ました。すぐに閉じたときは出ませんでした）。このあいだ、このマーケットプレイスから入れたプラグインとそのフックが、どのプロジェクトでも読み込まれないことがあります（[公式ドキュメント](https://code.claude.com/docs/en/plugins/troubleshooting.md)の "added but ignored"。確かめていません）。手順 5 が終わるまで、ほかのセッションを起動せず、解析もしないでください。新しい SHA で出ないときは、`ref` を前の SHA に戻し、同じように起動し直して、前の SHA で出ることを確かめます。前の SHA でも出ないときは、プラグインは読み込まれないままです（読めない側に倒れます）。解析をせずに、そのままにしてください。`claude plugin marketplace remove` と `claude plugin marketplace add` は使わないでください。remove は、そこから入れたプラグインを外し、確認の記録も消します。add は、ユーザー設定の宣言を書き換えます（SHA の固定が外れうる）。
-4. プラグインを入れた場所ごとに更新します。`local` スコープのときは、入れたプロジェクトごとに、そのフォルダで実行します。新しい版は、起動し直したセッションから効きます。
+3. 空のフォルダ（そのフォルダにも、親のフォルダにも `.mcp.json` がないもの。Claude Code は親のフォルダの `.mcp.json` も読みます）で Claude Code を対話で起動し、メッセージを 1 つ送ってから、開いたままにします。プラグインを user スコープで入れているときは、そのフォルダでもプラグインが読み込まれますが、それで構いません。この手順のためにプラグインを外さないでください（最後の場所から外すと、確認の記録が消えます）。セッションが始まった後に、Claude Code が裏で、宣言した `ref` に取り直します。通常のターミナルで `claude plugin marketplace list` を実行し、`workbook-intake` が新しい SHA で出るまで待ちます（試したときは、メッセージを送ってから 1 分以上開いておくと出ました。すぐに閉じたときは出ませんでした）。このあいだ、このマーケットプレイスから入れたプラグインとそのフックが、どのプロジェクトでも読み込まれないことがあります（[公式ドキュメント](https://code.claude.com/docs/en/plugins/troubleshooting.md)の "added but ignored"。確かめていません）。手順 5 が終わるまで、ほかのセッションを起動せず、解析もしないでください。新しい SHA で出ないときは、`ref` を前の SHA に戻し、同じように起動し直して、前の SHA で出ることを確かめます。前の SHA でも出ないときは、プラグインは読み込まれないままです（読めない側に倒れます）。解析をせずに、そのままにしてください。`claude plugin marketplace remove` は使わないでください。そこから入れたプラグインを外し、確認の記録も消します。`claude plugin marketplace add` も要りません。ユーザー設定の宣言と違う取得元（`ref` の違いを含む）の add は、拒否されます（[troubleshooting](https://code.claude.com/docs/en/plugins/troubleshooting.md) の "Cannot add marketplace"）。
+4. プラグインを入れた場所ごとに更新します。`local` スコープのときは、入れたプロジェクトごとに、そのフォルダで実行します。新しい版は、起動し直したセッションから効きます。失敗した場所があれば（手順 5 で分かります）、その場所でこの手順をやり直します。
 
    ```sh
    claude plugin update workbook-intake@workbook-intake --scope <入れたスコープ>
@@ -177,7 +177,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 
 ### 推奨の設定
 
-- `"sandbox": {"allowUnsandboxedCommands": false}`: Claude Code のドキュメントによると、sandbox の外でコマンドを動かす要求を、Claude Code が無視するようになります。自分の確認では、この設定の効果だけを切り分けられていません。
+- `"sandbox": {"allowUnsandboxedCommands": false}`: Claude Code のドキュメントによると、sandbox の外でコマンドを動かす要求を、Claude Code が無視するようになります。既定の `true` のままだと、sandbox の中で失敗したコマンドを sandbox の外でやり直す要求は、Bash の allow の規則に当たれば、確認なしに動きます（[sandboxing](https://code.claude.com/docs/en/sandboxing.md) の "The unsandboxed retry escape hatch"）。自分の確認では、この設定の効果だけを切り分けられていません。
 - `"sandbox": {"failIfUnavailable": true}`: ドキュメントによると、sandbox が使えないとき、sandbox なしで動かさずに、Claude Code が起動を止めます。
 - `"sandbox": {"filesystem": {"denyWrite": ["~/workbook-intake"]}}`: sandbox の中のコマンドが、このフォルダに書けないようにします（`~` で起動したセッションで効きます）。
 - `"permissions": {"deny": ["Edit(~/workbook-intake/**)"]}`: Claude の組み込みのファイル編集ツール（Edit・Write・NotebookEdit）に、このフォルダを書き換えさせないようにします。Bash は `denyWrite` が止め、MCP サーバーはどちらの規則も受けません。ドキュメントによると、必須の設定の `Read(...)` の deny は、同じパスへの Edit・Write ツールの書き込みも止めますが、NotebookEdit は止めません。
@@ -207,6 +207,8 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 }
 ```
 
+`Read(...)` の deny だけをユーザー設定に置く分け方（[インストール](#install)の冒頭）では、`sandbox` の中のキーを使うプロジェクトの settings の `sandbox` に、`permissions.deny` の規則を `~/.claude/settings.json` に足します。そのとき、ほかのプロジェクトの Bash は sandbox の外で動くので、uv の場所の `denyWrite` は効きません（そこでは、Bash のコマンドは通常の権限の確認だけを通ります）。
+
 `failIfUnavailable` の書き方は、動かして確かめた例ではなく、ドキュメントにあるキー名から書いたものです。`denyWrite` と `Edit(...)` の deny は、2026-11-28 の試験の settings でも使いました（[試験の記録](docs/work/20261128_dotfiles-pr161-followup/research-path-escape.md)。それらの効果だけは切り分けていません）。これらのキーは、[settings の一覧](https://code.claude.com/docs/en/settings-reference.md)（`sandbox.filesystem.denyRead`・`sandbox.filesystem.denyWrite`・`sandbox.failIfUnavailable`・`sandbox.allowUnsandboxedCommands`）と[sandboxing](https://code.claude.com/docs/en/sandboxing.md)にあります。
 
 <a name="another-folder"></a>
@@ -215,17 +217,15 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 
 別のフォルダを使うときは、Claude Code を起動する環境で `WORKBOOK_INTAKE_DIR` を設定し、[必須の設定](#required-settings)にある 2 つの拒否（`sandbox.filesystem.denyRead` と、`permissions.deny` の `Read(...)` の規則）も、同じフォルダに変えます。この 2 つは、絶対パスの書き方が違います。`sandbox.filesystem.denyRead` は `/abs/path` と書きますが、`Read(...)` の権限の規則は先頭に斜線を 2 つ付けて `Read(//abs/path/**)` と書きます（斜線が 1 つだと、設定ファイルの場所からの相対になります）。ホームフォルダの下なら、どちらも `~/...` と書けます。フォルダのパスに `:` は使えません。xlide が複数のフォルダに分けてしまうため、フックは `intake_dir_invalid` で拒否します。
 
-たとえば `~/received` を使うときは、次のようにします。
+たとえば `~/received` を使うときは、次のようにします。拒否を変えてから、Claude Code を起動します。
 
-1. フォルダを作り、Claude Code を起動するシェルで変数を設定してから起動します（毎回使うなら、`export` の行を `~/.zshrc` などに書きます）。フック、xlide、`doctor.sh` は、どれも起動したときのこの変数を見ます。
+1. 新しい空のフォルダを作ります（`-p` を付けないので、既にあれば失敗します。既にあるフォルダを使うときは、中身を確かめてからにします）。
 
    ```sh
-   mkdir -p ~/received
-   export WORKBOOK_INTAKE_DIR=~/received
-   claude
+   mkdir ~/received
    ```
 
-2. 必須の設定を書いたファイル（勧めるのは `~/.claude/settings.json`）で、2 つの拒否をそのフォルダに変えます。`Read(...)` の deny をユーザー設定に、`sandbox` をプロジェクトの settings に分けて置いたとき（[インストール](#install)の冒頭）は、それぞれを置いたファイルで変えます。両方をプロジェクトの settings で変えると、ほかのプロジェクトのセッションの Read ツールには、新しいフォルダの拒否が効きません。ほかのキーはそのまま残します。変えた後の必須の設定は、次のとおりです。
+2. 必須の設定を書いたファイル（勧めるのは `~/.claude/settings.json`）で、2 つの拒否をそのフォルダに変えます。`Read(...)` の deny をユーザー設定に、`sandbox` をプロジェクトの settings に分けて置いたとき（[インストール](#install)の冒頭）は、それぞれを置いたファイルで変えます。両方をプロジェクトの settings で変えると、ほかのプロジェクトのセッションの Read ツールには、新しいフォルダの拒否が効きません。[推奨の設定](#recommended-settings)の、受取用フォルダの `denyWrite` と `Edit(...)` の deny を使っていれば、それも同じフォルダに変えます。ほかのキーはそのまま残します。変えた後の必須の設定は、次のとおりです。
 
    ```json
    {
@@ -241,9 +241,16 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
    }
    ```
 
+3. Claude Code を起動するシェルで変数を設定してから起動します（毎回使うなら、`export` の行を `~/.zshrc` などに書きます）。フック、xlide、`doctor.sh` は、どれも起動したときのこの変数を見ます。起動したら、[インストールの最後の確かめ](#install-every-project)を行ってから、ファイルを置きます。
+
+   ```sh
+   export WORKBOOK_INTAKE_DIR=~/received
+   claude
+   ```
+
 すでに使っているフォルダから移るときは、拒否を置き換えずに、下の「フォルダを変えるとき」の順で行います。
 
-1 つのプロジェクトで使うときは、手順 1 のシェルの `export` の代わりに、そのプロジェクトの `.claude/settings.local.json` の `env` に書けます（`env` がすでにあれば、その中に足します）。シェルの `export` は、そのシェルから起動したすべてのセッションに効き、ほかのプロジェクトの MCP の定義の `${WORKBOOK_INTAKE_DIR}` にも届きます。プラグインを user スコープで入れているときにこうすると、そのプロジェクトでは `~/received` を、ほかのプロジェクトでは既定の `~/workbook-intake` を使うことになります。どちらのフォルダの拒否も、`~/.claude/settings.json` に置いてください。
+1 つのプロジェクトで使うときは、手順 3 のシェルの `export` の代わりに、そのプロジェクトの `.claude/settings.local.json` の `env` に書けます（`env` がすでにあれば、その中に足します）。シェルの `export` は、そのシェルから起動したすべてのセッションに効き、ほかのプロジェクトの MCP の定義の `${WORKBOOK_INTAKE_DIR}` にも届きます。プラグインを user スコープで入れているときにこうすると、そのプロジェクトでは `~/received` を、ほかのプロジェクトでは既定の `~/workbook-intake` を使うことになります。どちらのフォルダの拒否も、`~/.claude/settings.json` に置いてください。
 
 ```json
 {
@@ -253,13 +260,13 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 }
 ```
 
-プロジェクトの `env` がユーザー設定より優先され、Bash・フック・プロジェクトの `.mcp.json`・プラグインの MCP の定義に届くことは、作者の環境で確かめました（Claude Code 2.1.332）。ドキュメントには書かれていないので、版によって変わるかもしれません。起動した後に、通常のターミナルで `pgrep -fl 'xlide-mcp.*--read-only'` を実行し、`--root` がそのフォルダになっていることを確かめてください。届かないときは、xlide とフックが別のフォルダを見るので、読み取りは失敗する見込みです（読めない側に倒れます）。`~` は Claude Code が展開しませんが、フックと `doctor.sh` は自分で展開し、xlide には既定値と同じ形で渡ります。
+プロジェクトの `env` がユーザー設定より優先され、Bash・フック・プロジェクトの `.mcp.json`・プラグインの MCP の定義に届くことは、作者の環境で確かめました（Claude Code 2.1.332）。ドキュメントには書かれていないので、版によって変わるかもしれません。ほかの Claude Code のセッションを閉じてから起動し（ほかのセッションの xlide も出るため）、通常のターミナルで `pgrep -fl 'xlide-mcp.*--read-only'` を実行して、`--root` がそのフォルダになっていることを確かめてください。届かないときは、xlide とフックが別のフォルダを見るので、読み取りは失敗する見込みです（読めない側に倒れます）。`~` は Claude Code が展開しませんが、フックと `doctor.sh` は自分で展開し、xlide には既定値と同じ形で渡ります。
 
 フォルダを変えるときは、ファイルのあるフォルダがいつも守られているように、次の順で行います。
 
-1. 新しいフォルダの拒否を、古いフォルダの拒否と同じファイルに足します。古いフォルダの拒否は残します。
+1. 新しいフォルダの拒否を、古いフォルダの拒否と同じファイルに足します。推奨の設定の拒否（`denyWrite` と `Edit(...)` の deny）を使っていれば、それも足します。古いフォルダの拒否は残します。
 2. `WORKBOOK_INTAKE_DIR` を新しいフォルダに変えて Claude Code を起動し直し、新しいフォルダで[インストールの最後の確かめ](#install-every-project)（スキルがファイルの名前を尋ねるところまで進むこと）が通ってから、ファイルを移します。拒否が効く前に移すと、そのあいだ守られません。
-3. 古いフォルダが空になってから、古いフォルダの拒否を外します。先に外すと、残ったファイルが守られなくなります。
+3. 古いフォルダが空になり、ほかのプロジェクトも使わなくなってから、古いフォルダの拒否を外します。先に外すと、残ったファイルが守られなくなります。
 
 <a name="project-xlide"></a>
 
@@ -273,7 +280,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 
 ほかの場所（別のプロジェクトや user スコープ）にもプラグインを入れたまま 1 か所だけ外すときは、手順 2 だけを行い、そのプロジェクトの `env` に足した `WORKBOOK_INTAKE_DIR` だけを消します。`disabledMcpjsonServers` の項目は残します。そのプロジェクトに[プロジェクトの xlide](#project-xlide)があると、項目を消した時点で、フックのないそのサーバーが、ほかの場所が使っている受取用フォルダを読めるようになるためです（ユーザー設定の拒否は MCP サーバーには効きません）。受取用フォルダとユーザー設定の拒否も、ほかの場所が使っています。最後の 1 か所を外すときは、次の手順をすべて行います。
 
-1. 受取用フォルダ（ほかのフォルダも使っていたなら、そのすべて）を空にします。残すブックは、別の場所に移します（フォルダの外のファイルは守られません。[利用上の注意](#notes)の 7）。この後の手順でフックや拒否が外れても、守るファイルが残らないようにするためです。[プロジェクトの xlide](#project-xlide)は sandbox の外で動くので、それを無効にする設定を消した時点で、拒否が残っていてもフォルダのファイルを読めます。
+1. Claude Code のセッションをすべて閉じてから、受取用フォルダ（ほかのフォルダも使っていたなら、そのすべて）を空にします。残すブックは、Claude Code を起動するフォルダとその下ではない場所に移します（フォルダの外のファイルは守られず、そこで起動したセッションは確認なしに読めます。[利用上の注意](#notes)の 7）。この後の手順でフックや拒否が外れても、守るファイルが残らないようにするためです。[プロジェクトの xlide](#project-xlide)は sandbox の外で動くので、それを無効にする設定を消した時点で、拒否が残っていてもフォルダのファイルを読めます。
 2. 入れたスコープを付けて外します。`--scope` を省くと `user` が対象になります（[plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)）。`local` スコープのときは、そのプロジェクトのフォルダで実行します。最後に入れていた場所から外すと、確認の記録も消えます（[利用上の注意](#notes)の 6）。残すときは `--keep-data` を付けます。
 
    ```sh
@@ -281,7 +288,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
    ```
 
 3. プラグインのために自分で足した設定のうち、`WORKBOOK_INTAKE_DIR`（シェルか `env`）と、[プロジェクトの xlide](#project-xlide)のために足した `disabledMcpjsonServers` の項目を消します。
-4. [必須の設定](#required-settings)と[推奨の設定](#recommended-settings)のうち、受取用フォルダの拒否を、使っていたすべてのフォルダの分、消します。
+4. [必須の設定](#required-settings)と[推奨の設定](#recommended-settings)のうち、受取用フォルダの拒否を、使っていたすべてのフォルダの分、消します。uv の場所の拒否と、`sandbox` の有効化は、ほかの目的でも使っていれば残します。マーケットプレイスの宣言（`extraKnownMarketplaces` の `workbook-intake`）も残るので、要らなければ消します。
 
 <a name="usage"></a>
 
@@ -343,7 +350,7 @@ Google スプレッドシートは直接読みません。`.xlsx` でダウン�
 - 文字列の検査は見逃すことがあり、誤検知もあります。ウイルス対策ではありません。ウイルス対策は、使う人の端末のものに任せてください。
 - 検査のあと、読むまでにファイルが差し替えられることがあります。受取用フォルダは sandbox の書き込みの範囲の外ですが、sandbox の外のもの（人や、ほかのアプリ）は差し替えられます。`denyWrite` を使ってください。
 - 推奨設定がない環境では、スキルを通らない使い方（ほかのスキルや、Bash で読むよう直接頼むこと）で、受取用フォルダを読めます。`doctor.sh` はスキルの中でしか動きません。
-- プロジェクトの settings（クローンしたリポジトリのコミット済みの `.claude/settings.json` を含む）は、ユーザー設定より優先されます。そこで `sandbox.enabled: false` にして sandbox を切ったり、`sandbox.excludedCommands` で一部のコマンドを sandbox の外で動かしたりすると、そのプロジェクトでは、それらのコマンドから受取用フォルダを読めます。`Read(...)` の deny はどの範囲でも合算されるので、Read ツールと、パスを名前で指すファイル操作のコマンド（`cat` など）は止まり続けます。sandbox を切る設定は、スキルの最初の確かめ（`doctor.sh`）で見つかりますが、`excludedCommands` は見つかりません。リポジトリの settings（`.claude/settings.json` と `.claude/settings.local.json`）のこれらの値を無視させるには、sandbox を admin-required にします（managed settings か `--settings` で `allowUnsandboxedCommands: false`。[sandboxing](https://code.claude.com/docs/en/sandboxing.md)）。ユーザー設定の `allowUnsandboxedCommands: false` では、admin-required になりません。admin-required にする設定は、sandbox を有効にはしません。admin-required の間も、リポジトリの `sandbox.enabled: false` が無視されるのは、`~/.claude/settings.json` で `sandbox.enabled: true` にしているときだけです。
+- プロジェクトの settings（クローンしたリポジトリのコミット済みの `.claude/settings.json` を含む）は、ユーザー設定より優先されます。そこで `sandbox.enabled: false` にして sandbox を切ったり、`sandbox.excludedCommands` で一部のコマンドを sandbox の外で動かしたりすると、そのプロジェクトでは、それらのコマンドから受取用フォルダを読めます。`Read(...)` の deny はどの範囲でも合算されるので、Read ツールと、パスを名前で指すファイル操作のコマンド（`cat` など）は止まり続けます（ただし、managed settings の `allowManagedPermissionRulesOnly: true` があると、ほかの範囲の deny は使われません。そのときは、スキルの Read の確かめで止まります。[settings-reference](https://code.claude.com/docs/en/settings-reference.md)）。sandbox を切る設定は、スキルの最初の確かめ（`doctor.sh`）で見つかりますが、`excludedCommands` は見つかりません。リポジトリの settings（`.claude/settings.json` と `.claude/settings.local.json`）のこれらの値を無視させるには、sandbox を admin-required にします（managed settings か `--settings` で `allowUnsandboxedCommands: false`。[sandboxing](https://code.claude.com/docs/en/sandboxing.md)）。ユーザー設定の `allowUnsandboxedCommands: false` では、admin-required になりません。admin-required にする設定は、sandbox を有効にはしません。admin-required の間も、リポジトリの `sandbox.enabled: false` が無視されるのは、`~/.claude/settings.json` で `sandbox.enabled: true` にしているときだけです。
 - ほかの MCP サーバーやフック（ほかのプラグインのものを含む）は sandbox の外で動き、どちらの拒否も受けません。ファイルを読めるものを、受取用フォルダに向けないでください。
 - `disableAllHooks` は、どのスコープの設定（リポジトリの `.claude/settings.json` を含む）でもフックを止められます（管理設定のフックは除く）。プラグインのフックも止まる見込みです（推測で、確かめていません）。管理設定の `allowManagedHooksOnly` も、自分で入れたプラグインのフックを止めます。そのときも、プラグインの xlide のサーバーは読み込まれます。止まると、メインの会話から xlide を呼べ、入力の確認も検査も効きません。止まっている環境では使わないでください。
 - 検査は、Command Line Tools の Python 3.9.6 と、その expat 2.2.8 で動きます。Seatbelt は、乗っ取られた検査の書き込み・通信・実行を止めますが、判定そのものは守りません。文字コードの厳密な復号、DTD の拒否、1 部品 32 MiB の上限で、届く面を狭くしています。

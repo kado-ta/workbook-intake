@@ -49,7 +49,7 @@ created: 2026-11-28
 - `~/wi-update-test`（git の外）で実行する。git のリポジトリの中で実行すると、マーケットプレイスの場所を取り違えたときに、そのリポジトリの HEAD が出て気づけない。
 - 試すあいだは、プラグインを入れたほかのプロジェクトで Claude Code を起動しない。`update-skills.sh` も実行しない。
 - 各手順の出力は、言い換えずにそのまま控える。「止めて E へ」とあるところで条件に合わなければ、続けずに手順 E で戻す。
-- 確かめ直すときは、手順 R の代わりに `mkdir ~/wi-update-test && cd ~/wi-update-test` で始める（`-p` を付けない）。手順 E はこのフォルダを中身ごと消すので、既にあって `mkdir` が失敗したときは、中身を確かめ、別の名前のフォルダで行う。手順 R の `mkdir -p` は、1 回目に作ったフォルダを使うためのもの。
+- 確かめ直すときは、手順 R の代わりに `mkdir ~/wi-update-test && cd ~/wi-update-test` で始める（`-p` を付けない）。手順 E はこのフォルダを中身ごと消すので、既にあって `mkdir` が失敗したときは、止める。別の名前にはしない（ほかの手順は `~/wi-update-test` の名前を使う）。中身を確かめて、要らなければ自分で片付けてから始める。手順 R の `mkdir -p` は、1 回目に作ったフォルダを使うためのもの。
 - 確かめ直すときの始め方（上の項目）と手順 E は、2 回目の後に、Codex のレビューの指摘（[試験記録](test-report.md#codex-1)の 4・5）で直した。2 回目で実行したのは、直す前の手順 E（外して消した後に複製を確かめ、`$NEW` でなければ `marketplace update` を実行する）。2 回目は複製が `$NEW` だったので、その行は使わなかった。
 
 <a name="procedure-reset"></a>
@@ -195,8 +195,7 @@ E-1 か E-2 が `$NEW` でないとき（手順 A3 から D のあいだでや�
 
 ```sh
 C="$HOME/.claude/plugins/cache/workbook-intake/workbook-intake"
-cd ~/wi-update-test && claude plugin uninstall workbook-intake@workbook-intake --scope local --keep-data
-cd ~ && rm -rf ~/wi-update-test
+cd ~/wi-update-test && claude plugin uninstall workbook-intake@workbook-intake --scope local --keep-data && cd ~ && rm -rf ~/wi-update-test   # 外せたときだけ消す
 jq '.plugins["workbook-intake@workbook-intake"]' ~/.claude/plugins/installed_plugins.json   # 手順 R の時点と同じこと
 ls "$C"
 ```
