@@ -95,6 +95,9 @@ README に書く次の振る舞いは、公式ドキュメントに書かれて�
 
 ### Task 2. 推奨の設定に `Edit` の deny と uv の守りを足す（2・3 の項目、D2）
 
+> [!NOTE]
+> `/review` の後、例は必須の設定と合わせた完成形に直した。[レビューで変えたこと](#review-changes)を見る。
+
 1. `tests/test_readme.py` にテストを足す。日英の README のそれぞれで、`<a name="recommended-settings"></a>` の後の最初の JSON の例が JSON として読め、次を含むことを確かめる。実行して失敗することを確かめる。
    - `permissions.deny` の `Edit(~/workbook-intake/**)`、`Edit(~/.cache/uv/**)`、`Edit(~/.local/share/uv/**)`
    - `sandbox.filesystem.denyWrite` の `~/workbook-intake`、`~/.cache/uv`、`~/.local/share/uv`
@@ -127,6 +130,9 @@ README に書く次の振る舞いは、公式ドキュメントに書かれて�
 
 ### Task 3. ブックを置く前に、拒否を確かめる手順を足す（4 の項目）
 
+> [!NOTE]
+> `/review` の後、確かめは `ls` からスキル自身の最初の確かめに替えた。[レビューで変えたこと](#review-changes)を見る。
+
 1. 「すべてのプロジェクトで使う」と「1 つのプロジェクトで使う」の最後に、次の手順を足す（日英）。
    - 必須の設定を足したら、Claude Code を起動し直す。
    - ファイルを受取用フォルダに置く前に、Claude に `ls ~/workbook-intake` を実行させ、`Operation not permitted` で失敗することを確かめる。sandbox の外で動かす許可を求められたら、許可しない。
@@ -149,6 +155,9 @@ README に書く次の振る舞いは、公式ドキュメントに書かれて�
 <a name="task-5"></a>
 
 ### Task 5. 受取用フォルダを変える順序と、外す手順を足す（6 の項目）
+
+> [!NOTE]
+> `/review` の後、外す手順はフォルダを空にすることから始め、1 か所だけ外す場合を分けた。[レビューで変えたこと](#review-changes)を見る。
 
 1. 「別の受取用フォルダを使う」に、フォルダを変えるときの順序を足す（日英）。
    1. 新しいフォルダの拒否を足す。古いフォルダの拒否は残す。
@@ -195,6 +204,20 @@ README に書く次の振る舞いは、公式ドキュメントに書かれて�
 4. セキュリティの守りの説明を変えるので、Codex のレビューを提案する（コマンドは人に渡す）。
 5. `/crit-review` でブランチの差分を開き、承認を得てから、`cc-safe-push` と `cc-safe-pr` で PR を作る。PR の本文は英語（AGENTS.md）。
 6. `gh pr checks` で CI を確かめる。
+
+<a name="review-changes"></a>
+
+## レビューで変えたこと
+
+`/review`（2026-11-28、2 回）の指摘で、計画から次のとおり変えた。
+
+- インストールの最後の確かめ（Task 3）: `ls` が `Operation not permitted` で失敗すること、をやめ、スキル自身の最初の確かめ（`doctor.sh`、Read の確かめ、フックの確かめ）がファイルの名前を尋ねるところまで進むこと、にした。`Read(...)` の deny があると、直接の `ls` は権限の判定で先に拒否され、`denyRead` だけでも `Operation not permitted` になるので、合否が逆になるため（[research-plugin-behavior.md の項目 12](../20261124_workbook-intake/research-plugin-behavior.md)）。2 回目の後、新しいセッションで行うことと、3 つの結果を目で確かめることを足した。
+- 必須の設定の置き場所: プラグインの範囲にかかわらず、ユーザー設定を勧める形にした。1 つのプロジェクトの設定にだけ書くと、ほかのプロジェクトのセッションから受取用フォルダを読めるため。2 回目の後、ユーザー設定で sandbox を有効にするとすべてのプロジェクトに効くこと、プロジェクトの settings が sandbox を切れることを制限に書いた。
+- 推奨の設定の例（Task 2）: 必須の設定と合わせた完成形にした。同じキーを 2 回書くと、後のものだけが効くため。
+- 外す手順（Task 5）: フォルダを空にすることから始め、ほかの場所に入れたまま 1 か所だけ外す場合を分けた。
+- 固定を動かす手順（Task 6）: タグから SHA を引くこと、セッションを閉じてから `ref` を変えること、`.mcp.json` のない空のフォルダで取り直すこと、うまくいかないときに `marketplace remove`・`add` を使わないこと、`gitCommitSha` が設定した SHA と一致することを確かめること、を足した。
+- テスト: 英語版 README のアンカーと文書間のリンク、推奨の設定の例が必須の値を含むこと、を足した。
+- パスの試験の 2 回目: ファイル 1 つを外へ移す経路と、`denyRead` だけのフォルダの親の名前の変更を試し、どちらも拒否された（[research-path-escape.md の 2 回目](research-path-escape.md#run-2)）。
 
 <a name="rollback"></a>
 

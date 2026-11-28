@@ -81,7 +81,7 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
    ```
 
 3. [必須の設定](#required-settings)を `~/.claude/settings.json` に足します。
-4. Claude Code を起動し直します。受取用フォルダにファイルを置く前に、`/workbook-intake:analyze` を始め、スキルがファイルの名前を尋ねるところまで進むことを確かめます。そこまで進めば、スキルの最初の確かめ（sandbox が Bash による受取用フォルダの読み取りを拒否すること、`Read(...)` の deny があること、フックが動いていること）が通っています。名前は答えずに、そこでやめてください。途中で `xlide_doctor` の許可の確認が出たら、「いいえ」を選びます（[使い方](#usage)）。スキルが止まったときは、[トラブルシューティング](#troubleshooting)を見てください。settings を変えたとき（[推奨の設定](#recommended-settings)を足したときを含む）も、起動し直してこの確かめをやり直します。
+4. Claude Code を、新しいセッションで起動し直します（`--continue` や `--resume` で前の会話を続けないでください）。受取用フォルダにファイルを置く前に、`/workbook-intake:analyze` を始め、スキルがファイルの名前を尋ねるところまで進むことを確かめます。そこまで進めば、スキルの最初の確かめ（sandbox が Bash による受取用フォルダの読み取りを拒否すること、`Read(...)` の deny があること、フックが動いていること）が通っています。あわせて、ツールの出力を開いて、次の 3 つを自分の目で確かめます。`doctor.sh` が `ok intake_dir_protected` を出していること、Read が "denied by your permission settings" で拒否されていること、`xlide_doctor` が `workbook-intake: wrong_caller` で拒否されていること。名前は答えずに、そこでやめてください。途中で `xlide_doctor` の許可の確認が出たら「いいえ」を選び、sandbox の外でコマンドを動かす許可を求められたら許可しないでください（[使い方](#usage)）。スキルが止まったときは、[トラブルシューティング](#troubleshooting)を見てください。settings を変えたとき（[推奨の設定](#recommended-settings)を足したときを含む）も、起動し直してこの確かめをやり直します。起動したときに settings のエラーが出たら、壊れた settings のまま続けず、直してから確かめ直します（読み込まれなかったファイルの拒否は、どれも効きません）。
 
 <a name="install-one-project"></a>
 
@@ -133,9 +133,14 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
 
 Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20261128_dotfiles-pr161-followup/research-plugin-update.md)）。試したのは、`--scope local` で入れた 1 つのプロジェクトの更新です。user スコープと、同じ版を複数のプロジェクトに入れた場合は試していません。settings の `ref` を変えると、Claude Code が取り直すまでのあいだ、マーケットプレイスは `claude plugin marketplace list` から消え、`claude plugin marketplace update` も `claude plugin update` も `not found` で失敗します。
 
-1. 版（`.claude-plugin/plugin.json` の `version`）を上げたリリースを選びます。使う SHA は、GitHub の [Releases](https://github.com/kado-ta/workbook-intake/releases) の本文の `Commit:` にある、リリースのタグのコミットです。今の SHA からそのコミットまでの差分を読みます。版が同じコミットに `ref` を動かしても、更新されません（[公式ドキュメント](https://code.claude.com/docs/en/plugins/host-marketplace.md)）。
-2. `~/.claude/settings.json` の `ref` を、そのコミットの SHA（40 文字）にします。
-3. プラグインを入れていない空のフォルダ（`.mcp.json` もないところ）で Claude Code を対話で起動し、メッセージを 1 つ送ってから、開いたままにします。セッションが始まった後に、Claude Code が裏で、宣言した `ref` に取り直します。通常のターミナルで `claude plugin marketplace list` を実行し、`workbook-intake` が新しい SHA で出るまで待ちます（試したときは、メッセージを送ってから 1 分以上開いておくと出ました。すぐに閉じたときは出ませんでした）。このあいだ、このマーケットプレイスから入れたプラグインとそのフックが、どのプロジェクトでも読み込まれないことがあります（[公式ドキュメント](https://code.claude.com/docs/en/plugins/troubleshooting.md)の "added but ignored"。確かめていません）。手順 5 が終わるまで、ほかのセッションを起動せず、解析もしないでください。新しい SHA で出ないときは、`ref` を前の SHA に戻し、同じように起動し直して、前の SHA で出ることを確かめます。`claude plugin marketplace remove` と `claude plugin marketplace add` は使わないでください。remove は、そこから入れたプラグインを外し、確認の記録も消します。add は、ユーザー設定の宣言を書き換えます（SHA の固定が外れうる）。
+1. 版（`.claude-plugin/plugin.json` の `version`）を上げたリリースを選び、そのタグ（`v<版>`）が指すコミットの SHA を、次のコマンドで引きます。GitHub の [Releases](https://github.com/kado-ta/workbook-intake/releases) の本文の `Commit:` と同じであることも確かめます（本文は公開した後も書き換えられますが、タグは変えられません）。今の SHA からそのコミットまでの差分を読みます。版が同じコミットに `ref` を動かしても、更新されません（[公式ドキュメント](https://code.claude.com/docs/en/plugins/host-marketplace.md)）。
+
+   ```sh
+   git ls-remote https://github.com/kado-ta/workbook-intake 'refs/tags/v<版>^{}'
+   ```
+
+2. 動いている Claude Code のセッションをすべて閉じてから、`~/.claude/settings.json` の `ref` を、そのコミットの SHA（40 文字）にします。
+3. `.mcp.json` のない空のフォルダで Claude Code を対話で起動し、メッセージを 1 つ送ってから、開いたままにします。プラグインを user スコープで入れているときは、そのフォルダでもプラグインが読み込まれますが、それで構いません。この手順のためにプラグインを外さないでください（最後の場所から外すと、確認の記録が消えます）。セッションが始まった後に、Claude Code が裏で、宣言した `ref` に取り直します。通常のターミナルで `claude plugin marketplace list` を実行し、`workbook-intake` が新しい SHA で出るまで待ちます（試したときは、メッセージを送ってから 1 分以上開いておくと出ました。すぐに閉じたときは出ませんでした）。このあいだ、このマーケットプレイスから入れたプラグインとそのフックが、どのプロジェクトでも読み込まれないことがあります（[公式ドキュメント](https://code.claude.com/docs/en/plugins/troubleshooting.md)の "added but ignored"。確かめていません）。手順 5 が終わるまで、ほかのセッションを起動せず、解析もしないでください。新しい SHA で出ないときは、`ref` を前の SHA に戻し、同じように起動し直して、前の SHA で出ることを確かめます。前の SHA でも出ないときは、プラグインは読み込まれないままです（読めない側に倒れます）。解析をせずに、そのままにしてください。`claude plugin marketplace remove` と `claude plugin marketplace add` は使わないでください。remove は、そこから入れたプラグインを外し、確認の記録も消します。add は、ユーザー設定の宣言を書き換えます（SHA の固定が外れうる）。
 4. プラグインを入れた場所ごとに更新します。`local` スコープのときは、入れたプロジェクトごとに、そのフォルダで実行します。新しい版は、起動し直したセッションから効きます。
 
    ```sh
@@ -266,7 +271,9 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 
 ### プラグインを外す
 
-1. 受取用フォルダを空にします。残すブックは、別の場所に移します（フォルダの外のファイルは守られません。[利用上の注意](#notes)の 7）。この後の手順でフックや拒否が外れても、守るファイルが残らないようにするためです。[プロジェクトの xlide](#project-xlide)は sandbox の外で動くので、それを無効にする設定を消した時点で、拒否が残っていてもフォルダのファイルを読めます。
+ほかの場所（別のプロジェクトや user スコープ）にもプラグインを入れたまま 1 か所だけ外すときは、手順 2 だけを行い、そのプロジェクトのために足した設定（そのプロジェクトの `env` の `WORKBOOK_INTAKE_DIR` と、`disabledMcpjsonServers` の項目）だけを消します。受取用フォルダとユーザー設定の拒否は、ほかの場所が使っています。最後の 1 か所を外すときは、次の手順をすべて行います。
+
+1. 受取用フォルダ（ほかのフォルダも使っていたなら、そのすべて）を空にします。残すブックは、別の場所に移します（フォルダの外のファイルは守られません。[利用上の注意](#notes)の 7）。この後の手順でフックや拒否が外れても、守るファイルが残らないようにするためです。[プロジェクトの xlide](#project-xlide)は sandbox の外で動くので、それを無効にする設定を消した時点で、拒否が残っていてもフォルダのファイルを読めます。
 2. 入れたスコープを付けて外します。`--scope` を省くと `user` が対象になります（[plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)）。`local` スコープのときは、そのプロジェクトのフォルダで実行します。最後に入れていた場所から外すと、確認の記録も消えます（[利用上の注意](#notes)の 6）。残すときは `--keep-data` を付けます。
 
    ```sh
@@ -274,7 +281,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
    ```
 
 3. プラグインのために自分で足した設定のうち、`WORKBOOK_INTAKE_DIR`（シェルか `env`）と、[プロジェクトの xlide](#project-xlide)のために足した `disabledMcpjsonServers` の項目を消します。
-4. [必須の設定](#required-settings)と[推奨の設定](#recommended-settings)のうち、受取用フォルダの拒否を消します。
+4. [必須の設定](#required-settings)と[推奨の設定](#recommended-settings)のうち、受取用フォルダの拒否を、使っていたすべてのフォルダの分、消します。
 
 <a name="usage"></a>
 
@@ -336,6 +343,8 @@ Google スプレッドシートは直接読みません。`.xlsx` でダウン�
 - 文字列の検査は見逃すことがあり、誤検知もあります。ウイルス対策ではありません。ウイルス対策は、使う人の端末のものに任せてください。
 - 検査のあと、読むまでにファイルが差し替えられることがあります。受取用フォルダは sandbox の書き込みの範囲の外ですが、sandbox の外のもの（人や、ほかのアプリ）は差し替えられます。`denyWrite` を使ってください。
 - 推奨設定がない環境では、スキルを通らない使い方（ほかのスキルや、Bash で読むよう直接頼むこと）で、受取用フォルダを読めます。`doctor.sh` はスキルの中でしか動きません。
+- プロジェクトの settings（クローンしたリポジトリのコミット済みの `.claude/settings.json` を含む）は、ユーザー設定より優先されます。そこで `sandbox.enabled: false` にして sandbox を切ったり、`sandbox.excludedCommands` で一部のコマンドを sandbox の外で動かしたりすると、そのプロジェクトでは、それらのコマンドから受取用フォルダを読めます。`Read(...)` の deny はどの範囲でも合算されるので、Read ツールと、パスを名前で指すファイル操作のコマンド（`cat` など）は止まり続けます。sandbox を切る設定は、スキルの最初の確かめ（`doctor.sh`）で見つかりますが、`excludedCommands` は見つかりません。リポジトリの settings のこれらの値を無視させるには、sandbox を admin-required にします（managed settings か `--settings` で `allowUnsandboxedCommands: false`。[sandboxing](https://code.claude.com/docs/en/sandboxing.md)）。ユーザー設定の `allowUnsandboxedCommands: false` では、admin-required になりません。
+- ほかの MCP サーバーやフック（ほかのプラグインのものを含む）は sandbox の外で動き、どちらの拒否も受けません。ファイルを読めるものを、受取用フォルダに向けないでください。
 - `disableAllHooks` は、どのスコープの設定（リポジトリの `.claude/settings.json` を含む）でもフックを止められます（管理設定のフックは除く）。プラグインのフックも止まる見込みです（推測で、確かめていません）。管理設定の `allowManagedHooksOnly` も、自分で入れたプラグインのフックを止めます。そのときも、プラグインの xlide のサーバーは読み込まれます。止まると、メインの会話から xlide を呼べ、入力の確認も検査も効きません。止まっている環境では使わないでください。
 - 検査は、Command Line Tools の Python 3.9.6 と、その expat 2.2.8 で動きます。Seatbelt は、乗っ取られた検査の書き込み・通信・実行を止めますが、判定そのものは守りません。文字コードの厳密な復号、DTD の拒否、1 部品 32 MiB の上限で、届く面を狭くしています。
 - VBA のソースは、xlide が上限なしに展開します。マクロのブック（`vba_project` の警告）は、メモリを多く使うことがあります。

@@ -420,3 +420,4 @@ Claude Code の版: 2.1.332。
 - 問い 4: `denyRead` だけのフォルダ（9）からも、`denyWrite` もあるフォルダ（10）からも、中のファイルを外へ移せなかった。
 - 問い 5: `denyRead` だけのフォルダの親の名前の変更（11）も拒否された。フォルダの状態から、名前は変わっていない。
 - 1 回目と合わせると、試した版では、`denyRead` のフォルダについて、フォルダ・親の名前の変更、中のファイルを外へ移すこと、ハードリンクのどれも拒否された。README の必須の設定と推奨の設定を変える理由はない。
+- 条件の違い（`/review` の 2 回目の指摘）: 1 回目も 2 回目も、`--settings` で `allowUnsandboxedCommands: false` を渡したので、sandbox は admin-required だった（[sandboxing](https://code.claude.com/docs/en/sandboxing.md)）。README の利用者のユーザー設定だけの構成とは違う。拒否は Seatbelt で決まるので結果は同じ見込みだが、確かめていない。また、出力は `claude -p` のモデルが書き写したものなので、次に確かめるときは、probe.sh の出力をファイルに書かせて、通常のターミナルで読む。
