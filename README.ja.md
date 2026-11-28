@@ -81,7 +81,7 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
    ```
 
 3. [必須の設定](#required-settings)を `~/.claude/settings.json` に足します。
-4. Claude Code を、新しいセッションで起動し直します（`--continue` や `--resume` で前の会話を続けないでください）。受取用フォルダにファイルを置く前に、`/workbook-intake:analyze` を始め、スキルがファイルの名前を尋ねるところまで進むことを確かめます。そこまで進めば、スキルの最初の確かめ（sandbox が Bash による受取用フォルダの読み取りを拒否すること、`Read(...)` の deny があること、フックが動いていること）が通っています。あわせて、ツールの出力を開いて、次の 3 つを自分の目で確かめます。`doctor.sh` が `ok intake_dir_protected` を出していること、Read が "denied by your permission settings" で拒否されていること、`xlide_doctor` が `workbook-intake: wrong_caller` で拒否されていること。名前は答えずに、そこでやめてください。続けて `/sandbox` を開き、Overrides のタブに "Strict sandbox mode" と出ることを確かめます。[必須の設定](#required-settings)の `allowUnsandboxedCommands: false` は、スキルの確かめでは見つからないためです（表示の名前はドキュメントによるもので、自分では確かめていません）。途中で `xlide_doctor` の許可の確認が出たら「いいえ」を選び、sandbox の外でコマンドを動かす許可を求められたら許可しないでください（[使い方](#usage)）。スキルが止まったときは、[トラブルシューティング](#troubleshooting)を見てください。settings を変えたとき（[推奨の設定](#recommended-settings)を足したときを含む）も、起動し直してこの確かめをやり直します。起動したときに settings のエラーか警告が出たら、そのまま続けず、直してから確かめ直します（エラーのファイルは読み込まれず、その中の拒否はどれも効きません。警告のときは、書き間違えた deny の規則などの、その値だけが捨てられます。[settings](https://code.claude.com/docs/en/settings.md)）。
+4. Claude Code を、新しいセッションで起動し直します（`--continue` や `--resume` で前の会話を続けないでください）。受取用フォルダにファイルを置く前に、`/workbook-intake:analyze` を始め、スキルがファイルの名前を尋ねるところまで進むことを確かめます。そこまで進めば、スキルの最初の確かめ（sandbox が Bash による受取用フォルダの読み取りを拒否すること、`Read(...)` の deny があること、フックが動いていること）が通っています。あわせて、ツールの出力を開いて、次の 3 つを自分の目で確かめます。`doctor.sh` が `ok intake_dir_protected` を出していること、Read が "denied by your permission settings" で拒否されていること、`xlide_doctor` が `workbook-intake: wrong_caller` で拒否されていること。名前は答えずに、そこでやめてください。続けて `/sandbox` を開き、Overrides のタブに "Strict sandbox mode" と出ることを確かめます。[必須の設定](#required-settings)の `allowUnsandboxedCommands: false` は、スキルの確かめでは見つからないためです（表示の名前は [sandboxing](https://code.claude.com/docs/en/sandboxing.md) の "Turn off the retry with strict sandbox mode" によるもので、自分では確かめていません）。見るだけにして、パネルでは何も選ばないでください（パネルでモードを選ぶと、そのプロジェクトの `.claude/settings.local.json` に保存されます）。途中で `xlide_doctor` の許可の確認が出たら「いいえ」を選び、sandbox の外でコマンドを動かす許可を求められたら許可しないでください（[使い方](#usage)）。スキルが止まったときは、[トラブルシューティング](#troubleshooting)を見てください。settings を変えたとき（[推奨の設定](#recommended-settings)を足したときを含む）も、起動し直してこの確かめをやり直します。起動したときに settings のエラーか警告が出たら、そのまま続けず、直してから確かめ直します（エラーのファイルは読み込まれず、その中の拒否はどれも効きません。警告のときは、書き間違えた deny の規則などの、その値だけが捨てられます。[settings](https://code.claude.com/docs/en/settings.md)）。
 
 <a name="install-one-project"></a>
 
@@ -174,7 +174,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 }
 ```
 
-`allowUnsandboxedCommands: false` は、sandbox の中で失敗したコマンドを、Claude が sandbox の外でやり直せないようにします。既定の `true` のままだと、そのやり直しは、Bash の allow の規則（例: `Bash(python3 *)`）に当たるとき、`bypassPermissions` のモードのとき、auto mode の分類器が通したときに、確認なしに sandbox の外で動きます（[sandboxing](https://code.claude.com/docs/en/sandboxing.md) の "The unsandboxed retry escape hatch"）。スクリプトの中でファイルを開くコマンドは、`Read(...)` の deny では止まりません。ユーザー設定の `false` は、プロジェクトの settings の `true` より優先されます（[settings-reference](https://code.claude.com/docs/en/settings-reference.md) の `sandbox.allowUnsandboxedCommands`）。`~/.claude/settings.json` に書くと、すべてのプロジェクトで、このやり直しができなくなります。この設定があっても、`excludedCommands` に当たるコマンドは sandbox の外で動きます（[制限](#limitations)）。スキルの最初の確かめは、この設定を確かめられません。
+`allowUnsandboxedCommands: false` は、sandbox の中で失敗したコマンドを、Claude が sandbox の外でやり直せないようにします。既定の `true` のままだと、そのやり直しは、Bash の allow の規則（例: `Bash(python3 *)`）に当たるとき、`bypassPermissions` のモードのとき、auto mode の分類器が通したときに、確認なしに sandbox の外で動きます（[sandboxing](https://code.claude.com/docs/en/sandboxing.md) の "The unsandboxed retry escape hatch"）。スクリプトの中でファイルを開くコマンドは、`Read(...)` の deny では止まりません。ユーザー設定の `false` は、プロジェクトの settings の `true` より優先されます（Claude Code 2.1.285 以降。[settings-reference](https://code.claude.com/docs/en/settings-reference.md) の `sandbox.allowUnsandboxedCommands`）。`~/.claude/settings.json` に書くと、すべてのプロジェクトで、このやり直しができなくなります。この設定があっても、`excludedCommands` に当たるコマンドは sandbox の外で動きます（[制限](#limitations)）。スキルの最初の確かめは、この設定を確かめられません。前の README のとおりに設定した人は（前の README では推奨の設定でした）、`allowUnsandboxedCommands: false` を足し、Claude Code を起動し直して、[インストールの最後の確かめ](#install-every-project)をやり直してください。
 
 <a name="recommended-settings"></a>
 
@@ -227,12 +227,13 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
    mkdir ~/received
    ```
 
-2. 必須の設定を書いたファイル（勧めるのは `~/.claude/settings.json`）で、2 つの拒否をそのフォルダに変えます。`Read(...)` の deny をユーザー設定に、`sandbox` をプロジェクトの settings に分けて置いたとき（[インストール](#install)の冒頭）は、それぞれを置いたファイルで変えます。両方をプロジェクトの settings で変えると、ほかのプロジェクトのセッションの Read ツールには、新しいフォルダの拒否が効きません。[推奨の設定](#recommended-settings)の、受取用フォルダの `denyWrite` と `Edit(...)` の deny を使っていれば、それも同じフォルダに変えます。ほかのキーはそのまま残します。変えた後の必須の設定は、次のとおりです。
+2. 必須の設定を書いたファイル（勧めるのは `~/.claude/settings.json`）で、2 つの拒否をそのフォルダに変えます。`Read(...)` の deny と `allowUnsandboxedCommands` をユーザー設定に、`sandbox` の残りをプロジェクトの settings に分けて置いたとき（[インストール](#install)の冒頭）は、それぞれを置いたファイルで変えます。両方をプロジェクトの settings で変えると、ほかのプロジェクトのセッションの Read ツールには、新しいフォルダの拒否が効きません。[推奨の設定](#recommended-settings)の、受取用フォルダの `denyWrite` と `Edit(...)` の deny を使っていれば、それも同じフォルダに変えます。ほかのキーはそのまま残します。変えた後の必須の設定は、次のとおりです。
 
    ```json
    {
      "sandbox": {
        "enabled": true,
+       "allowUnsandboxedCommands": false,
        "filesystem": {
          "denyRead": ["~/received"]
        }
@@ -267,7 +268,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 フォルダを変えるときは、ファイルのあるフォルダがいつも守られているように、次の順で行います。
 
 1. 新しいフォルダの拒否を、古いフォルダの拒否と同じファイルに足します。推奨の設定の拒否（`denyWrite` と `Edit(...)` の deny）を使っていれば、それも足します。古いフォルダの拒否は残します。
-2. `WORKBOOK_INTAKE_DIR` を新しいフォルダに変えて Claude Code を起動し直し、新しいフォルダで[インストールの最後の確かめ](#install-every-project)（スキルがファイルの名前を尋ねるところまで進むこと）が通ってから、ファイルを移します。拒否が効く前に移すと、そのあいだ守られません。
+2. `WORKBOOK_INTAKE_DIR` を新しいフォルダに変えて Claude Code を起動し直し、新しいフォルダで[インストールの最後の確かめ](#install-every-project)（スキルがファイルの名前を尋ねるところまで進むことと、`/sandbox` の表示）が通ってから、ファイルを移します。拒否が効く前に移すと、そのあいだ守られません。
 3. 古いフォルダが空になり、ほかのプロジェクトも使わなくなってから、古いフォルダの拒否を外します。先に外すと、残ったファイルが守られなくなります。
 
 <a name="project-xlide"></a>
@@ -290,13 +291,13 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
    ```
 
 3. プラグインのために自分で足した設定のうち、`WORKBOOK_INTAKE_DIR`（シェルか `env`）と、[プロジェクトの xlide](#project-xlide)のために足した `disabledMcpjsonServers` の項目を消します。
-4. [必須の設定](#required-settings)と[推奨の設定](#recommended-settings)のうち、受取用フォルダの拒否を、使っていたすべてのフォルダの分、消します。uv の場所の拒否と、`sandbox` の有効化は、ほかの目的でも使っていれば残します。マーケットプレイスの宣言（`extraKnownMarketplaces` の `workbook-intake`）も残るので、要らなければ消します。
+4. [必須の設定](#required-settings)と[推奨の設定](#recommended-settings)のうち、受取用フォルダの拒否を、使っていたすべてのフォルダの分、消します。uv の場所の拒否と、`sandbox` の有効化と `allowUnsandboxedCommands` は、ほかの目的でも使っていれば残します。マーケットプレイスの宣言（`extraKnownMarketplaces` の `workbook-intake`）も残るので、要らなければ消します。
 
 <a name="usage"></a>
 
 ## 使い方
 
-1. インストールの最後の確かめ（スキルがファイルの名前を尋ねるところまで進むこと）が通ってから、ファイルを受取用フォルダに置きます（`.xlsx`・`.xlsm`・`.xlam`・`.xlsb`。100 MiB まで）。テンプレート（`.xltx`・`.xltm`）は、xlide が読めないため受け付けません。Excel で `.xlsx` か `.xlsm` に保存し直してから置いてください。
+1. [インストールの最後の確かめ](#install-every-project)（スキルがファイルの名前を尋ねるところまで進むことと、`/sandbox` の表示）が通ってから、ファイルを受取用フォルダに置きます（`.xlsx`・`.xlsm`・`.xlam`・`.xlsb`。100 MiB まで）。テンプレート（`.xltx`・`.xltm`）は、xlide が読めないため受け付けません。Excel で `.xlsx` か `.xlsm` に保存し直してから置いてください。
 2. ファイルの名前を示して、解析を頼みます。例: 「`sales.xlsx` を /workbook-intake:analyze で解析して」。Claude はフォルダの中を一覧できないので、名前を示してください。
 3. スキルが、固定の質問を出します。入力の確認と、検査に警告があるときだけの、警告の確認です。「確認した」「続ける」を選ぶと、フックが記録します。記録が効くのは、このセッションと、そのファイルの同じ中身だけです。
 4. 読み取り専用のサブエージェント `workbook-intake:excel-analyst` が、xlide でブックを読み、要約を返します。
@@ -353,10 +354,11 @@ Google スプレッドシートは直接読みません。`.xlsx` でダウン�
 - 検査のあと、読むまでにファイルが差し替えられることがあります。受取用フォルダは sandbox の書き込みの範囲の外ですが、sandbox の外のもの（人や、ほかのアプリ）は差し替えられます。`denyWrite` を使ってください。
 - 推奨設定がない環境では、スキルを通らない使い方（ほかのスキルや、Bash で読むよう直接頼むこと）で、受取用フォルダを読めます。`doctor.sh` はスキルの中でしか動きません。
 - プロジェクトの settings（クローンしたリポジトリのコミット済みの `.claude/settings.json` を含む）は、ユーザー設定より優先されます。そこで `sandbox.enabled: false` にして sandbox を切ったり、`sandbox.excludedCommands` で一部のコマンドを sandbox の外で動かしたりすると、そのプロジェクトでは、それらのコマンドから受取用フォルダを読めます。`Read(...)` の deny はどの範囲でも合算されるので、Read ツールと、パスを名前で指すファイル操作のコマンド（`cat` など）は止まり続けます（ただし、managed settings の `allowManagedPermissionRulesOnly: true` があると、ほかの範囲の deny は使われません。そのときは、スキルの Read の確かめで止まります。[settings-reference](https://code.claude.com/docs/en/settings-reference.md)）。sandbox を切る設定は、スキルの最初の確かめ（`doctor.sh`）で見つかりますが、`excludedCommands` は見つかりません。リポジトリの settings（`.claude/settings.json` と `.claude/settings.local.json`）のこれらの値を無視させるには、sandbox を admin-required にします（managed settings か `--settings` で `allowUnsandboxedCommands: false`。[sandboxing](https://code.claude.com/docs/en/sandboxing.md)）。ユーザー設定の `allowUnsandboxedCommands: false` では、admin-required になりません。admin-required にする設定は、sandbox を有効にはしません。admin-required の間も、リポジトリの `sandbox.enabled: false` が無視されるのは、`~/.claude/settings.json` で `sandbox.enabled: true` にしているときだけです。
-- `sandbox.excludedCommands` に当たるコマンドは、`allowUnsandboxedCommands: false` があっても、sandbox の外で動きます。読み取り専用のコマンドと、allow の規則に当たるコマンドは確認なしに動き、`bypassPermissions` のモードでは、ask の規則に当たらない限り、どれも確認なしに動きます（[sandboxing](https://code.claude.com/docs/en/sandboxing.md) の "Run commands outside the sandbox with `excludedCommands`"）。自分の settings の `excludedCommands` にも、ファイルを開けるコマンド（`python3` など）を入れないでください。
-- ほかの MCP サーバーやフック（ほかのプラグインのものを含む）は sandbox の外で動き、どちらの拒否も受けません。ファイルを読めるものを、受取用フォルダに向けないでください。
-- `disableAllHooks` は、どのスコープの設定（リポジトリの `.claude/settings.json` を含む）でも、このプラグインのフックを止められます。止まらないのは、管理設定のフック、Agent SDK のフック、管理設定の `enabledPlugins` で強制したプラグインのフックです（[settings-reference](https://code.claude.com/docs/en/settings-reference.md) の `disableAllHooks`）。管理設定の `allowManagedHooksOnly` も、強制したプラグインのものを除いて、自分で入れたプラグインのフックを止めます。そのときも、プラグインの xlide のサーバーは読み込まれます。止まると、メインの会話から xlide を呼べ、入力の確認も検査も効きません。止まっている環境では使わないでください。
-- 利用者が入れた mod（コードでフックを登録するプラグイン）のうち、ツールの呼び出しを承認するもの（`tool.check` で `allow` を返すもの）は、組み込みの guard が読み込まれない環境で、このプラグインのフックの拒否を上書きできます。deny の規則が拒否する呼び出しの一部も通せます（どれかはドキュメントに書かれていません）。guard が読み込まれるのは、managed settings か `managed-mcp.json` があるとき、または Team か Enterprise のプランの `/login` で動くときです。どれもない環境（個人のプランのログインや API キーなど）では読み込まれません（[permissions](https://code.claude.com/docs/en/permissions.md) の "Precedence among rules, hooks, and mods"）。ツールの呼び出しを承認する mod を入れないでください。すべての呼び出しを承認する mod なら、スキルの最初の確かめで止まりますが、一部の呼び出しだけを承認する mod は見分けられません。
+- `sandbox.excludedCommands` に当たるコマンドは、`allowUnsandboxedCommands: false` があっても、sandbox の外で動きます。読み取り専用のコマンドと、allow の規則に当たるコマンドは確認なしに動きます。auto mode では分類器が通せば、`bypassPermissions` のモードでは ask の規則に当たらない限り、どれも確認なしに動きます（[sandboxing](https://code.claude.com/docs/en/sandboxing.md) の "Run commands outside the sandbox with `excludedCommands`"）。自分の settings の `excludedCommands` にも、ほかのプログラムを動かすコマンドや、ファイルを開けるコマンド（`python3`・`uv`・`node`・`docker` など）を入れないでください。sandbox の中で動かないそれらのコマンドは、通常のターミナルで動かします。
+- sandbox が起動できないとき、`failIfUnavailable` がないと、Claude Code は sandbox なしでコマンドを動かします（[sandboxing](https://code.claude.com/docs/en/sandboxing.md) の "Turn off the retry with strict sandbox mode"）。スキルは最初の確かめで止まりますが、スキルを通らない Bash は受取用フォルダを読めます。[推奨の設定](#recommended-settings)の `failIfUnavailable` を使ってください。
+- ほかの MCP サーバーやフック（ほかのプラグインのものを含む）は sandbox の外で動き、どちらの拒否も受けません。ファイルを読めるものを、受取用フォルダに向けないでください。mod も、自分のコードは sandbox の外で動きます（[sandboxing](https://code.claude.com/docs/en/sandboxing.md) の "What runs outside the sandbox"）。mod が自分で行うツールの呼び出しも、権限の規則で止まるとは限りません（[permissions](https://code.claude.com/docs/en/permissions.md) の "Precedence among rules, hooks, and mods"）。確かめていない mod を入れないでください。
+- `disableAllHooks` は、どのスコープの設定（リポジトリの `.claude/settings.json` を含む）でも、このプラグインのフックを止められます。管理設定以外の settings のときは、管理設定のフック、Agent SDK のフック、管理設定の `enabledPlugins` で強制したプラグインのフックは止まりません（[settings-reference](https://code.claude.com/docs/en/settings-reference.md) の `disableAllHooks`）。管理設定の `allowManagedHooksOnly` も、強制したプラグインのものを除いて、自分で入れたプラグインのフックを止めます。そのときも、プラグインの xlide のサーバーは読み込まれます。止まると、メインの会話から xlide を呼べ、入力の確認も検査も効きません。止まっている環境では使わないでください。
+- 利用者が入れた mod（コードでフックを登録するプラグイン）のうち、ツールの呼び出しを承認するもの（`tool.check` で `allow` を返すもの）は、組み込みの guard が読み込まれない環境で、このプラグインのフックの拒否を上書きできます。deny の規則が拒否する呼び出しの一部も通せます（どれかはドキュメントに書かれていません）。guard が既定で読み込まれるのは、managed settings か `managed-mcp.json` があるとき、または Team か Enterprise のプランの `/login` で動くときです。どれもない環境（個人のプランのログイン、API キー、長期の `CLAUDE_CODE_OAUTH_TOKEN` など）では読み込まれません（[permissions](https://code.claude.com/docs/en/permissions.md) の "Precedence among rules, hooks, and mods"）。guard が読み込まれても、組織の mod は上書きでき、管理者は managed settings で guard を外したり、利用者の mod に上書きを許したりできます（[mod の管理](https://code.claude.com/docs/en/plugins/mods/admin.md)）。ツールの呼び出しを承認する mod を入れないでください。すべての呼び出しを承認する mod なら、スキルの最初の確かめで止まりますが、一部の呼び出しだけを承認する mod は見分けられません。
 - 検査は、Command Line Tools の Python 3.9.6 と、その expat 2.2.8 で動きます。Seatbelt は、乗っ取られた検査の書き込み・通信・実行を止めますが、判定そのものは守りません。文字コードの厳密な復号、DTD の拒否、1 部品 32 MiB の上限で、届く面を狭くしています。
 - VBA のソースは、xlide が上限なしに展開します。マクロのブック（`vba_project` の警告）は、メモリを多く使うことがあります。
 - 細工したファイルで、許可しているツールを通して、xlide が多くの時間やメモリを使うことがまだありえます。例（測った値は[テストレポート](docs/work/20261124_workbook-intake/test-report.md#review-5)にあります）: 長い共有数式を読む、1 行に大量のセルがある、クエリが数千件ある、VBA の行の継続が多い。xlide は sandbox の外で動き、メモリの上限がありません。重くなったら Claude Code を止め、通常のターミナルで xlide のプロセスを終えてください（sandbox の中のコマンドからは見えません）。`pgrep -fl 'xlide-mcp.*--read-only'` でプロセスを一覧し（uvx と、それが起動する Python の両方が出ます）、出た PID をすべて `kill` で止めます。最も重い形（計算、VBA の静的な解析、正規表現の検索）はフックが止めます。
@@ -428,7 +430,7 @@ xlide を守るフックの拒否（`workbook-intake: <理由>`。必要なら�
 
 フックが拒否したら、スキルは止まって理由を伝えます。別の方法でファイルを読もうとはしません。
 
-スキルが最初の確かめで止まり、`xlide_doctor` の結果が返ったか、許可の確認が出たときは、このセッションで xlide を守るフックが動いていないか、ツールの呼び出しを承認する mod が、フックの拒否を上書きしています。どの設定ファイルでも `disableAllHooks` が設定されているとき、または管理設定の `allowManagedHooksOnly` が有効なときに、フックは止まります。mod の件は、組み込みの guard が読み込まれない環境で起きます（どちらも[制限](#limitations)を見てください）。フックが動き、ツールの呼び出しを承認する mod がなくなるまで、このプラグインを使わないでください。ほかの理由で拒否されたときは、上の表を見てください。スキルが Read の確かめで止まったときは、受取用フォルダへの `Read(...)` の deny がないか、フォルダに当たっていません。[必須の設定](#required-settings)のとおりに足してください（別のフォルダなら `Read(//abs/path/**)` の形）。その Read の許可の確認が出たときは、許可しないでください。Read をセッション全体で止めている（例: `--disallowedTools Read`）ときも、Read の確かめは deny の拒否を返さないので、スキルは止まります。Read を止めずに、[必須の設定](#required-settings)の deny を足して起動してください。スキルが最初の確かめで、Agent ツールに `name` か `team_name` の引数があるために止まったときは、エージェントのチームが有効です。`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` を外すか空にし、`--agent-teams` を付けずに、Claude Code を起動し直してください。スキルは、Agent ツールの定義が見えないときも止まります。そのセッションでは、どのみちサブエージェントを起動できません。
+スキルが最初の確かめで止まり、`xlide_doctor` の結果が返ったか、許可の確認が出たときは、このセッションで xlide を守るフックが動いていないか、ツールの呼び出しを承認する mod が、フックの拒否を上書きしています。どの設定ファイルでも `disableAllHooks` が設定されているとき、または管理設定の `allowManagedHooksOnly` が有効なときに、フックは止まります。mod の件は、組み込みの guard が読み込まれない環境で起きます（どちらも[制限](#limitations)を見てください）。フックが動き、ツールの呼び出しを承認する mod がなくなるまで、このプラグインを使わないでください。ほかの理由で拒否されたときは、上の表を見てください。スキルが Read の確かめで止まったときは、受取用フォルダへの `Read(...)` の deny がないか、フォルダに当たっていません。[必須の設定](#required-settings)のとおりに足してください（別のフォルダなら `Read(//abs/path/**)` の形）。ツールの呼び出しを承認する mod があるときも、ここで止まることがあります（[制限](#limitations)）。その Read の許可の確認が出たときは、許可しないでください。Read をセッション全体で止めている（例: `--disallowedTools Read`）ときも、Read の確かめは deny の拒否を返さないので、スキルは止まります。Read を止めずに、[必須の設定](#required-settings)の deny を足して起動してください。スキルが最初の確かめで、Agent ツールに `name` か `team_name` の引数があるために止まったときは、エージェントのチームが有効です。`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` を外すか空にし、`--agent-teams` を付けずに、Claude Code を起動し直してください。スキルは、Agent ツールの定義が見えないときも止まります。そのセッションでは、どのみちサブエージェントを起動できません。
 
 `doctor.sh` の項目: `macos`（macOS ではない）、`uvx`（uv が PATH にない）、`python3`（Command Line Tools がない、またはその python が root の持ち物でない）、`sandbox_exec`（`/usr/bin/sandbox-exec` がない）、`intake_dir_protected`（Bash による受取用フォルダの一覧を sandbox が拒否しなかった。必須の設定がない、sandbox が無効、フォルダがない）。xlide のツールが見えないときは、uv がない、初回の取得に失敗した、プロジェクトの `xlide` にプラグインのものが外された、のどれかです（[プロジェクトの xlide](#project-xlide)を見てください）。
 

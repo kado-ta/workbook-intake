@@ -53,8 +53,17 @@ sandboxing の "Turn off the retry with strict sandbox mode":
 - "A `false` in your user settings, `--settings`, or managed settings holds even when a project's settings set `true`."
 - "A `false` in your user settings doesn't make the sandbox admin-required, so a project's other sandbox settings still apply."
 - "Before v2.1.285, a project's `true` overrode a `false` in your user settings."
+- "To keep Claude Code from running commands unsandboxed when the sandbox can't start, also set `failIfUnavailable`."（`/review` の後に読んだ。[読み取り](#unsandboxed-retry-reading)の最後の項目を見る）
+- "The `/sandbox` **Overrides** tab shows this setting as **Strict sandbox mode**."（同じ）
+
+sandboxing の "Get started"（`/review` の後に読んだ）:
+
+- "* **Overrides**: choose whether commands that fail under the sandbox can fall back to running unsandboxed. This is the `allowUnsandboxedCommands` setting"
+- "When you select a mode in the panel, Claude Code saves it to your project's local settings at `.claude/settings.local.json`, which apply to the current project."（Mode のタブの話。Overrides のタブで選んだ値の保存先は書かれていない）
 
 settings-reference の `sandbox.allowUnsandboxedCommands`:
+
+- "The `/sandbox` **Overrides** tab shows that state as **Strict sandbox mode**."
 
 - Scope: "Any file, with a limit on project and local settings"
 - Default: "`true`"
@@ -84,6 +93,8 @@ permission-modes の "Available modes":
 - ユーザー設定の `false` は、プロジェクトの `true` より優先される（v2.1.285 以降。README の最小版 2.1.295 で満たす）。project と local の `false` がどう扱われるか（Scope の "with a limit on project and local settings" の中身）は、読んだ範囲には書かれていない。
 - `Read(...)` の deny は、パスを名前で指すコマンドだけを止める（[permissions](https://code.claude.com/docs/en/permissions.md)。README の既存の記述）。スクリプトの中で開くもの（`python3 -c ...` など）は、sandbox の外では止まらない。
 - やり直しで deny の規則が確かめられるかは、読んだ範囲には書かれていない。
+- 分けて置く書き方（ユーザー設定に `allowUnsandboxedCommands`、プロジェクトに `enabled` と `denyRead`）は、`sandbox` の値がキーごとに合わさることを前提にする。"a project's other sandbox settings still apply" は、ユーザー設定の `false` とプロジェクトのほかの `sandbox` の値が一緒に効くことを示す。実機では確かめていない。README は、`/sandbox` の Overrides のタブの表示を人が見る手順にした。
+- `allowUnsandboxedCommands: false` だけでは、sandbox が起動できないとき、Claude Code は sandbox なしでコマンドを動かす（`failIfUnavailable` の文）。
 
 <a name="disable-all-hooks"></a>
 
@@ -134,6 +145,10 @@ permissions の "Precedence among rules, hooks, and mods"（全文を、断片�
 10. "Auto mode: a call the mod approves can run without a classifier check."
 11. "Don't rely on a permission rule to stop a tool call a mod makes itself."
 12. "For a tool that requires user interaction, such as AskUserQuestion or an MCP tool marked requiresUserInteraction," / "a mod's tool.check approval doesn't skip the prompt."
+
+sandboxing の "What runs outside the sandbox"（`/review` の後に読んだ）:
+
+- "* **Mods**: a mod runs its own code inside Claude Code, so its file access, network requests, and programs started with `$.process` aren't sandboxed."
 
 mods の events の "Approve or refuse a tool call before the user is asked":
 

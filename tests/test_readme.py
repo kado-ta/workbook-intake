@@ -128,6 +128,20 @@ class ReadmeTest(unittest.TestCase):
             example = first_json(text, "recommended-settings")
             self.assertEqual(missing(required, example), [], name)
 
+    def test_another_folder_example_matches_required_settings(self):
+        # The example shows the required settings after the folder change. Compare it with the
+        # required-settings block with the paths changed, so a key added there later is caught
+        # when the example is not updated. The example sits in a list item, so its fences are
+        # indented.
+        def first_json(text, anchor):
+            start = text.index('<a name="%s"></a>' % anchor)
+            return re.findall(r"```json\n(.*?)\n\s*```", text[start:], flags=re.S)[0]
+
+        for name, text in (("README.md", EN), ("README.ja.md", JA)):
+            required = first_json(text, "required-settings").replace("~/workbook-intake", "~/received")
+            example = first_json(text, "another-folder")
+            self.assertEqual(json.loads(example), json.loads(required), name)
+
     def test_install_names_both_scopes_and_files(self):
         for name, text in (("README.md", EN), ("README.ja.md", JA)):
             start = text.index('<a name="install"></a>')

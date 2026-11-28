@@ -40,7 +40,7 @@ created: 2026-11-29
 - スキルで `allowUnsandboxedCommands` を確かめること（`doctor.sh` を `dangerouslyDisableSandbox: true` 付きで呼ぶ案）。モデルが引数を付けるか、最初の呼び出しでも同じ流れになるかを、実機で確かめる必要がある。後の候補として PR の本文に挙げる。
 - 組み込みの guard を読み込ませるために、自分の Mac に managed settings を置く方法。管理者の権限が要り、関係のないキーだけの managed settings で guard が読み込まれるかはドキュメントにない。後の候補。
 - runbook の「前提を確かめ直す手順」。今回取り込むのはドキュメントに書かれた振る舞いで、前の作業の [D3](../20261128_dotfiles-pr161-followup/plan.md#decision-undocumented)（ドキュメントにない振る舞いを足す）に当たらない。
-- 制限の「推奨設定がない環境では、スキルを通らない使い方で…読めます」の言い回し（`README.ja.md:352`、`README.md:347`）。「必須の設定」の誤りに見えるが、この作業の前からの文なので、報告だけにする。
+- 制限の「推奨設定がない環境では、スキルを通らない使い方で…読めます」の言い回し（制限の 3 つ目の項目。main の `6f2504b` では `README.ja.md:352`、`README.md:348`）。「必須の設定」の誤りに見えるが、この作業の前からの文なので、報告だけにする。
 
 <a name="decisions"></a>
 
