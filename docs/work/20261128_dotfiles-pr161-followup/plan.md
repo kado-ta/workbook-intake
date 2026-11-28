@@ -243,6 +243,8 @@ Codex のレビュー（1 回目、2026-11-28）の指摘で、次を変えた�
 - 1 か所だけ外すときは `disabledMcpjsonServers` を残す。フォルダを変えるときは、分けて置いた拒否をそれぞれのファイルで変える。admin-required は sandbox を有効にしないことを、制限に書いた。
 - 更新の試験の手順: 確かめ直すときは `-p` なしの `mkdir` で始める。手順 E は、外して消す前に、複製と登録の記録が新しい SHA であることを確かめる。
 
+Codex の challenge（2 回目、2026-11-28）の指摘で、この PR で足した文と後退に当たるものを直した（[試験記録](test-report.md#codex-2)）。この PR より前からの文とコードの指摘は、後の候補として試験記録に残した。
+
 <a name="rollback"></a>
 
 ## ロールバック
@@ -258,3 +260,4 @@ dotfiles のリポジトリで起動したセッションで行う。このリ�
 - `claude/README.md` の「守りの外に残るもの」: 「受取用フォルダの親を動かして、規則のパスから外せる見込み（試していない）」は、Claude Code 2.1.332 では起きなかった（[research-path-escape.md](research-path-escape.md)）。symlink の Mac で使わない、という項目も、規則が実体に効くことに合わせて見直せる。
 - `claude/README.md` の「プラグインの版を上げる」の手順 3: 起動し直すだけでは足りない。メッセージを 1 つ送ってセッションを開いたままにし、`claude plugin marketplace list` が新しい SHA を示してから `claude plugin update` を実行する。示すまでは `marketplace update` も `plugin update` も `not found` で失敗する（[research-plugin-update.md](research-plugin-update.md)）。「SHA を変えた後に、この手順で入れ替わることは、まだ試していない」は、試した結果に直す。
 - `update-skills.sh` が、`ref` を変えた直後（食い違いのあいだ）にどう動くかは確かめていない。
+- このリポジトリの MCP の定義は、`.mcp.json` から `mcp/xlide.json` に移した（[Task 9](#task-9)）。dotfiles の README・スクリプト・settings が、このリポジトリの `.mcp.json` のパスを直接使っていないかを確かめる（Codex の 2 回目の指摘 3）。

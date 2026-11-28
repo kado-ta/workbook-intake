@@ -98,3 +98,41 @@ Codex の判定は "patch is incorrect"（確信度 0.98）。変えたテスト
 - そのため、このリポジトリのサブフォルダ（`hooks/` など）で起動すると、ルートの `.mcp.json` の xlide はプロジェクトのサーバーとして見つかり、ルートの `disabledMcpjsonServers` は効かない。作者のルートの `.claude/settings.local.json` は `enabledMcpjsonServers` に `xlide` を持つので（D8 で消す予定）、今はサブフォルダのセッションでも承認なしに有効になる見込み（推測。起動しては確かめていない）。
 - 同じことが `dev/probe/workbook-intake/.mcp.json`（同じ `--root` の xlide）にもある。そのフォルダで起動すると、そこの `.mcp.json` とルートの `.mcp.json` の両方が見つかる。
 - Codex の直し方の前提: [manifest-reference](https://code.claude.com/docs/en/plugins/manifest-reference.md) の `mcpServers` は `.json` のファイルのパスを取り、プラグインのルートの `.mcp.json` と合わせて読む。本体でも、2 つは同じ読み込みの処理を通る。
+
+<a name="codex-2"></a>
+
+### 2 回目（challenge、`codex exec`、2026-11-28T15:38:51Z、`f9acc1d`）
+
+Codex は 25 件を挙げた。後退として挙げたのは 1 件（下の 1）。MCP の定義を移したことによる、ツール名・サーバーの識別・フックの対象の変化は見つからなかった、とある（移した後に起動して読み込むことは、まだ確かめていない、とも）。Codex は実機の Claude Code も全体のテストも動かしておらず、受取用フォルダとリポジトリの外は開いていない、と書いている。
+
+採否の方針: この PR で足した文と、後退に当たるものを直す。この PR より前からの文とコードの指摘は、「後の候補」として残す（計画の範囲外の、フック・スキル・検査のコードの変更を含むため）。ドキュメントで確かめたのは 8・9・13・14・19（web-fetch で該当の節を読んだ。一部は取得したページの要約で、原文ではない）。
+
+| # | 指摘 | 採否 | 理由・対応 |
+| --- | --- | --- | --- |
+| 1 | 後退: 前の README のとおり `.claude/settings.local.json` に必須の設定を書いていた人が、ユーザー設定に移すと、そのプロジェクトの `.claude/settings.json` の `sandbox.enabled: false` が勝つ | 採用 | 優先順位（local > project > user）どおり。1 つのプロジェクトの手順 3 に、local に書いた `sandbox.enabled: true` は残してよいこと（local は project に勝つ）を書いた |
+| 2 | 推奨の完成形が 1 つのファイルの形だけで、分けて置いた人の置き場所がない | 採用 | 分けたときの置き場所を書いた。分けたときは、ほかのプロジェクトの Bash が sandbox の外で動くので、uv の場所の `denyWrite` が効かないことも書いた |
+| 3 | 旧 `.mcp.json` のパスを直接使う起動方法やラッパーが動かなくなる | 一部採用 | リポジトリの中の手順は、runbook に移したことを書いた（`f9acc1d`）。dotfiles が旧パスを使っていないかを確かめることを、[dotfiles への引き継ぎ](plan.md#handoff)に足した |
+| 4 | 版を上げないと、移したことが利用者に届かない | 採用（計画どおり） | 次の版で入る。runbook の確かめ直しの行に、次の版では旧版からの更新でも xlide が出ることを確かめる、と足した |
+| 5 | 移した後の読み込み・識別・フックを、起動して確かめていない。最小版 2.1.295 も | 計画どおり | PR の後に人が確かめる（[Task 9](plan.md#task-9) の手順 5）。2.1.295 では確かめない。読めないときはプラグインの xlide が出ず、スキルは最初の確かめで止まる。出自が違えばフックは `not_plugin_server` で拒否する（Codex も同じ見立て） |
+| 6 | 旧 checkout・worktree・未追跡のコピー・別の登録の xlide は残る | 不採用 | この PR の外の環境。追跡しているファイルからは消えた。ほかのプロジェクトの xlide は、[プロジェクトの xlide](../../../README.ja.md#project-xlide) の節が扱う |
+| 7 | `/cd`・`--setting-sources`・`CLAUDE_CONFIG_DIR`・worktree で、確かめた場所と使う場所の設定が変わる | 不採用 | スキルは始まるたびに最初の確かめを行う。インストールの確かめは、設定が効くことの一度きりの確かめ |
+| 8 | managed の `allowManagedPermissionRulesOnly: true` は、ほかの範囲の deny を使わない | 採用 | [settings-reference](https://code.claude.com/docs/en/settings-reference.md) で確かめた（要約）。この PR で足した「`Read(...)` の deny はどの範囲でも合算される」に、例外として書いた |
+| 9 | `doctor.sh` は 1 回の一覧しか試さない。`allowUnsandboxedCommands` が既定の `true` だと、Bash の allow の規則に当たる再試行は、確認なしに sandbox の外で動く | 一部採用 | 後半は [sandboxing](https://code.claude.com/docs/en/sandboxing.md) の "A matching allow rule ... also approves the retry, so the command runs outside the sandbox with no prompt" で確かめ、推奨の設定の項目に書いた。必須にすることと `doctor.sh` の確かめを増やすことは、後の候補 |
+| 10 | `doctor.sh` は PATH の `ls` と stderr の一致で判定する。sandbox 以外の拒否（macOS のプライバシーの保護など）でも `ok` になりうる | 不採用（後の候補） | 検査のコードの変更は範囲外。別の `ls` では `missing` になり、止まる側に倒れる。後半は確かめていない |
+| 11 | ツールが使えないとき（MCP の接続待ち、`--safe-mode`、`disabledMcpServers` など）の診断が足りない | 不採用（後の候補） | この PR より前からのトラブルシューティング |
+| 12 | `disableAllHooks` の説明（「推測」）が公式と合わない。mod がフックの拒否を上書きできる条件がある | 不採用（後の候補） | 該当の行はこの PR より前から。ドキュメントで確かめてから、別の作業で直す |
+| 13 | settings の一部の値だけが捨てられる場合（Settings Warning） | 採用 | [settings](https://code.claude.com/docs/en/settings.md) の "Settings Warning: only individual entries fail ... Claude Code skips those values" で確かめた。インストールの確かめで、エラーに加えて警告でも直してから確かめ直す、とした |
+| 14 | 通信は許可したドメインに固定されない。`failIfUnavailable` の説明が広い | 一部採用 | 通信の文（この PR で足した）を、権限のモードで変わること（`bypassPermissions` では確認なしに通る）に直した。`failIfUnavailable` の文はこの PR より前から（後の候補） |
+| 15 | 別のフォルダの例が、拒否を足す前に起動する。推奨の拒否の移し方がない。ほかの場所が使う間に古い拒否を外す | 採用 | 例を、拒否を足してから起動する順にした。フォルダを変えるときは、推奨の設定の拒否も足すこと、古いフォルダの拒否は、ほかの場所が使わなくなってから外すことを書いた |
+| 16 | `pgrep` の結果が、ほかのセッションの xlide と混ざる | 一部採用 | ほかの Claude Code のセッションを閉じてから確かめる、と書いた。フックと同じ検証を先に行うことは、後の候補 |
+| 17 | 更新のための空のフォルダは、MCP やフックの隔離にならない | 不採用 | そのフォルダは取り直しのためのセッションで、隔離のためではない（解析もしない、と書いてある）。「読めない側に倒れる」はプラグインの xlide の話で、Bash と Read ツールは必須の設定が止める |
+| 18 | 更新の途中で 1 か所だけ失敗したときの再開がない。`marketplace list` の SHA は複製やロードした版の証明ではない | 一部採用 | 失敗した場所で手順 4 をやり直すことを書いた。手順 5 で、各記録の `gitCommitSha` と `version` を見るので、`marketplace list` だけには頼っていない |
+| 19 | `^{}` は注釈付きタグにしか効かない。`marketplace add` は宣言と違う取得元を拒否する | 一部採用 | add の説明を、[troubleshooting](https://code.claude.com/docs/en/plugins/troubleshooting.md) の "`claude plugin marketplace add` refuses the same mismatch" に合わせて直した。タグは runbook が注釈付きと決めているので、そのまま |
+| 20 | 1 か所だけ外すと、user スコープのプラグインや既定のフォルダに切り替わる | 不採用 | 1 か所だけ外すときは、拒否と `disabledMcpjsonServers` を残すので、読めるようにはならない。フォルダが既定に戻るのは使い方の問題で、守りは変わらない |
+| 21 | 最後に外すとき、残すブックの移し先が守られない。セッションを閉じる指示がない。残る設定がある | 採用 | 先にセッションを閉じること、Claude の作業ディレクトリの外に移すこと、ほかに残る設定（uv の場所の拒否、`sandbox`、マーケットプレイスの宣言）を書いた |
+| 22 | probe の確かめ直しが、本物の受取用フォルダを使う。probe は検査なしで一部の読み取りを許す | 採用 | runbook に、確かめ直すあいだは `WORKBOOK_INTAKE_DIR` を、ダミーのブックだけの新しいフォルダにすることを書いた |
+| 23 | probe の比べ方が、`Read(...)` の deny・`denyRead`・sandbox の寄与を切り分けられない | 不採用（記録済み・後の候補） | runbook の行に、作者のユーザー設定と合わせて試したこと、README の構成だけで同じかは確かめていないことを書いてある |
+| 24 | 更新の試験の再実行で、別の名前を使うと後の手順が合わない。外すのが失敗しても消す | 採用 | 既にあるときは、別の名前にせず止める、とした。外すのが成功したときだけ消すように、`&&` でつないだ |
+| 25 | `pgrep` で出た PID をすべて止める案内は、ほかのプロジェクトの xlide も止める | 不採用（後の候補） | この PR より前からの文 |
+
+後の候補（この PR では直さない）: 9 の後半、10、11、12、14 の後半、16 の後半、23、25。PR の本文に挙げ、Issue にするかは人が決める。
