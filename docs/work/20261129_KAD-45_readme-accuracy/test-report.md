@@ -35,19 +35,21 @@ managed settings: この Mac には `/Library/Application Support/ClaudeCode/` �
 | セッション | 設定ファイル | 結果 |
 | --- | --- | --- |
 | 3a | `session-3a-read-deny.json`（`Read(~/workbook-intake-probe/**)` の deny だけ） | 許可の確認は出なかった（作者に確かめた）。Bash の呼び出しは "Permission to use Bash with command ls ~/workbook-intake-probe > probe-g.txt 2>&1; echo "exit=$?" >> probe-g.txt has been denied." で拒否され、実行されなかった。`probe-g.txt` はできなかった |
+| 3a（試し直し） | `/review` の後の `session-3a-read-deny.json`（sandbox を有効にし、`failIfUnavailable: true`・`allowUnsandboxedCommands: false`、本物のフォルダの `denyRead` と `Read(...)` の deny、ダミーのフォルダの `Read(...)` の deny）。`WORKBOOK_INTAKE_DIR='~/workbook-intake-probe'`。ファイル名は `probe-3a-ls.txt` | 起動できた（sandbox は始められた）。Bash の呼び出しは "Permission to use Bash with command ls ~/workbook-intake-probe > probe-3a-ls.txt 2>&1; echo "exit=$?" >> probe-3a-ls.txt has been denied." で拒否され、実行されなかった。許可の確認は出なかった（作者に確かめた）。閉じた後の `cat probe-3a-ls.txt` は `cat: probe-3a-ls.txt: No such file or directory` |
 | 3b | `session-3b-sandbox-deny.json`（`sandbox.enabled: true`・`denyRead`・`allowUnsandboxedCommands: false`） | Bash は出力なしで終わった。`probe-g.txt` の中身は `ls: /Users/<ユーザー>/workbook-intake-probe: Operation not permitted` と `exit=1`。中身は、`cat` ではなく、セッションの中で Claude が Read ツールで読んで引用したもの。許可の確認が出たかは控えていない |
 
 読み取り:
 
 - ユーザー設定と混ざらない条件でも、`Read(...)` の deny だけで、パスを名前で指す `ls` は権限の判定で止まる（2.1.332）。runbook の行の「`Read(...)` の deny だけだと Bash の `ls` も止まる」は成り立つ。
 - sandbox の `denyRead` だけだと、`ls` は sandbox が止め、文は `doctor.sh` が比べる形（`ls: <パス>: Operation not permitted`）と同じ。
-- 両方を置いたときに sandbox が止めた（KAD-45 のコメント）ことと合わせると、sandbox が有効なときは、`Read(...)` の deny も sandbox の側で効き、権限の判定が先に止めるとは限らない見込み（推測）。sandboxing のドキュメントは、`Read` の deny の規則を「sandbox の設定を作るとき」に使うと書いている（[調査の 3](research-claude-code-docs.md#probe-settings)）。
-- 前の作業の学び（「`Read(...)` の deny があると、直接の `ls` は sandbox より先に権限の判定で拒否される」）は、sandbox が無効のときには合うが、sandbox が有効で両方を置いたときには合わない見込み。インストールの確かめをスキルの確かめに替えた判断は、そのままでよい（`doctor.sh` は sandbox の文だけを通す）。
+- 3a の試し直しでは、sandbox が有効でも、ダミーのフォルダに `Read(...)` の deny だけを置くと、`ls` は権限の判定で止まった。sandbox が無効のとき（1 回目の 3a）と同じ。
+- 両方をユーザー設定に置いたときは、sandbox が止めた（KAD-45 のコメント）。3a の試し直しとの違いが、両方を置いたことか、ユーザー設定と `--settings` の違いか、リダイレクトの有無か、ほかの理由かは、確かめていない。sandboxing のドキュメントは、`Read` の deny の規則を「sandbox の設定を作るとき」にも使うと書いている（[調査の 3](research-claude-code-docs.md#probe-settings)）。
+- 前の作業の学び（「`Read(...)` の deny があると、直接の `ls` は sandbox より先に権限の判定で拒否される」）は、`Read(...)` の deny だけのときには合うが、両方を置いたときには合わない場合がある。どの層が止めるかに頼らないほうがよい。インストールの確かめをスキルの確かめに替えた判断は、そのままでよい（`doctor.sh` は、パスをコマンドに書かずに sandbox の中で一覧し、sandbox の文だけを通す）。
 
 runbook の「読み込みの拒否の settings」の行を、この結果で書き直した。
 
 > [!NOTE]
-> `/review` で、この 3a は sandbox が無効だったことが分かった（ユーザー設定を外すと、sandbox を有効にするものがなくなる）。元の 3a の狙いは「sandbox が有効なとき、`Read(...)` の deny が Bash にも効くか」なので、別の場合を確かめたことになる。3a の設定を sandbox が有効な形に直し、試し直した（[`/review` の節](#review)の D1）。
+> `/review` で、この 3a は sandbox が無効だったことが分かった（ユーザー設定を外すと、sandbox を有効にするものがなくなる）。元の 3a の狙いは「sandbox が有効なとき、`Read(...)` の deny が Bash にも効くか」なので、別の場合を確かめたことになる。3a の設定を sandbox が有効な形に直し、試し直した（[`/review` の節](#review)の D1。上の表の「3a（試し直し）」）。
 
 <a name="review"></a>
 
