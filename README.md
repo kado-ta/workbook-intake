@@ -50,12 +50,12 @@ Files you let Claude read are sent to Anthropic as model input, and may also sta
 
 Install from GitHub, not from a local working copy. A local directory used as a marketplace makes the plugin run in place from that folder, and a sandboxed session there could modify it.
 
-A plugin cannot ship settings, so you add the [required settings](#required-settings) yourself, to the settings file of the same scope as the plugin. Choose one of the two ways:
+A plugin cannot ship settings, so you add the [required settings](#required-settings) yourself. Whichever scope you install the plugin at, put the required settings in `~/.claude/settings.json`. Project settings apply only to sessions in that project, so sessions in other projects could still read the intake folder with Bash or the Read tool, with no confirmation and no check. The required settings only stop reads of the intake folder, so they do not get in the way of projects without the plugin. Install the plugin in one of the two ways:
 
 | | Every project | One project |
 | --- | --- | --- |
 | Plugin scope | `user` (the default of `claude plugin install`) | `local` |
-| Settings file | `~/.claude/settings.json` | `.claude/settings.local.json` (or `.claude/settings.json`) in the project folder |
+| File for the required settings | `~/.claude/settings.json` | `~/.claude/settings.json` (recommended); `.claude/settings.local.json` (or `.claude/settings.json`) in the project folder also works |
 
 Project settings apply only to sessions started in that project. In a project where the plugin is enabled but the required settings are missing, the skill stops at its first checks, but Claude can still read the intake folder when asked directly, without the skill (see [Limitations](#limitations)).
 
@@ -97,7 +97,7 @@ Project settings apply only to sessions started in that project. In a project wh
    claude plugin install workbook-intake@workbook-intake --scope local
    ```
 
-3. Add the [required settings](#required-settings) to `.claude/settings.local.json` in that project folder. Writing them to the project's `.claude/settings.json` works the same for sessions started in this project. The difference is who gets them: `.claude/settings.local.json` is for you only (if you create it by hand, add it to `.gitignore`), while `.claude/settings.json`, once committed, applies to everyone who works in the project.
+3. Add the [required settings](#required-settings) to `~/.claude/settings.json` (recommended: sessions in other projects then cannot read the intake folder either). You can write them to `.claude/settings.local.json` (or `.claude/settings.json`) in that project folder instead, but then they apply only to sessions started in this project. The difference between the two project files is who gets them: `.claude/settings.local.json` is for you only (if you create it by hand, add it to `.gitignore`), while `.claude/settings.json`, once committed, applies to everyone who works in the project.
 4. Start Claude Code again in that project, and run the same check as step 4 of [Every project](#install-every-project) there.
 
 <a name="pin"></a>
@@ -148,7 +148,7 @@ These steps were checked with Claude Code 2.1.332 ([record](docs/work/20261128_d
 
 ### Required settings
 
-Add both to the settings file of the way you chose (`~/.claude/settings.json`, or the project's `.claude/settings.local.json` or `.claude/settings.json`). Add them to your existing settings; do not replace what is there. The sandbox is off by default, so `"enabled": true` is part of the requirement. They stop Claude's Bash and Read tool from reading the intake folder. xlide and the hooks run outside the sandbox and can still read it. In a probe, `denyRead` alone still let the Read tool read, so both are needed. The skill stops unless the sandbox refuses Bash's read of the folder.
+Add both to a settings file (`~/.claude/settings.json` is recommended; see [Install](#install)). Add them to your existing settings; do not replace what is there. The sandbox is off by default, so `"enabled": true` is part of the requirement. They stop Claude's Bash and Read tool from reading the intake folder. xlide and the hooks run outside the sandbox and can still read it. In a probe, `denyRead` alone still let the Read tool read, so both are needed. The skill stops unless the sandbox refuses Bash's read of the folder.
 
 ```json
 {
@@ -209,7 +209,7 @@ For example, to use `~/received`:
    claude
    ```
 
-2. In the settings file of the way you chose (`~/.claude/settings.json`, or the project's `.claude/settings.local.json` or `.claude/settings.json`), point the two deny settings at that folder. Keep your other keys. The required settings then read:
+2. In the file that holds your required settings (`~/.claude/settings.json` is recommended), point the two deny settings at that folder. Keep your other keys. The required settings then read:
 
    ```json
    {
@@ -227,7 +227,7 @@ For example, to use `~/received`:
 
 When you move from a folder already in use, do not replace the denies; follow the order for changing the folder below.
 
-For one project, instead of the shell `export` in step 1, you can set the variable in `env` of that project's `.claude/settings.local.json` (add it inside `env` if the file already has one). A shell `export` applies to every session started from that shell, and also reaches `${WORKBOOK_INTAKE_DIR}` in the MCP definitions of other projects.
+For one project, instead of the shell `export` in step 1, you can set the variable in `env` of that project's `.claude/settings.local.json` (add it inside `env` if the file already has one). A shell `export` applies to every session started from that shell, and also reaches `${WORKBOOK_INTAKE_DIR}` in the MCP definitions of other projects. If the plugin is installed at user scope, doing this means that project uses `~/received` while other projects use the default `~/workbook-intake`; keep the denies for both folders in `~/.claude/settings.json`.
 
 ```json
 {

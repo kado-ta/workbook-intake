@@ -54,12 +54,12 @@
 
 GitHub から入れてください。手元の作業用コピーをマーケットプレイスにして入れないでください。プラグインがそのフォルダの中でそのまま動き、そこで動く sandbox 付きのセッションから書き換えられうるためです。
 
-プラグインは settings を配れないので、[必須の設定](#required-settings)は自分で書きます。書く先は、プラグインを有効にした範囲と同じ範囲の settings のファイルです。次の 2 通りのどちらかを選びます。
+プラグインは settings を配れないので、[必須の設定](#required-settings)は自分で書きます。プラグインをどちらの範囲で入れても、必須の設定は `~/.claude/settings.json` に書くことを勧めます。プロジェクトの settings に書くと、そのプロジェクトのセッションにしか効かず、ほかのプロジェクトのセッションからは、受取用フォルダを Bash や Read ツールで、確認も検査もなしに読めるためです。必須の設定は受取用フォルダの読み取りを止めるだけなので、プラグインを入れていないプロジェクトの作業は妨げません。プラグインの入れ方は、次の 2 通りのどちらかを選びます。
 
 | | すべてのプロジェクトで使う | 1 つのプロジェクトで使う |
 | --- | --- | --- |
 | プラグインの範囲 | `user`（`claude plugin install` の既定） | `local` |
-| 設定を書くファイル | `~/.claude/settings.json` | プロジェクトのフォルダの `.claude/settings.local.json`（または `.claude/settings.json`） |
+| 必須の設定を書くファイル | `~/.claude/settings.json` | `~/.claude/settings.json`（勧める）。プロジェクトのフォルダの `.claude/settings.local.json`（または `.claude/settings.json`）にも書ける |
 
 プロジェクトの settings は、そのプロジェクトで起動したセッションにだけ効きます。プラグインが有効なのに必須の設定がないプロジェクトでは、スキルは最初の確かめで止まります。ただし、スキルを使わずに頼めば、Claude は受取用フォルダを読めます（[制限](#limitations)）。
 
@@ -101,7 +101,7 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
    claude plugin install workbook-intake@workbook-intake --scope local
    ```
 
-3. [必須の設定](#required-settings)を、そのプロジェクトのフォルダの `.claude/settings.local.json` に足します。プロジェクトの `.claude/settings.json` に書いても、このプロジェクトで起動したセッションには同じように効きます。違いは共有されるかどうかです。`.claude/settings.local.json` は自分だけのものです（手で作ったときは `.gitignore` に足してください）。`.claude/settings.json` はコミットすると、そのプロジェクトで作業する全員に効きます。
+3. [必須の設定](#required-settings)を `~/.claude/settings.json` に足します（勧める書き方です。ほかのプロジェクトのセッションからも、受取用フォルダを読めなくなります）。そのプロジェクトのフォルダの `.claude/settings.local.json`（または `.claude/settings.json`）に書くこともできますが、そのプロジェクトで起動したセッションにしか効きません。プロジェクトの 2 つのファイルの違いは、共有されるかどうかです。`.claude/settings.local.json` は自分だけのものです（手で作ったときは `.gitignore` に足してください）。`.claude/settings.json` はコミットすると、そのプロジェクトで作業する全員に効きます。
 4. そのプロジェクトで Claude Code を起動し直し、[すべてのプロジェクトで使う](#install-every-project)の手順 4 と同じ確かめを、そのプロジェクトで行います。
 
 <a name="pin"></a>
@@ -152,7 +152,7 @@ Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20
 
 ### 必須の設定
 
-選んだ方法の settings のファイル（`~/.claude/settings.json` か、プロジェクトの `.claude/settings.local.json` か `.claude/settings.json`）に、両方を足します。今の settings に足してください（置き換えないでください）。sandbox は既定で無効なので、`"enabled": true` も必須に含まれます。Claude の Bash と Read ツールが、受取用フォルダを読めなくなります。xlide とフックは sandbox の外で動くので、読めます。probe では `denyRead` だけだと Read ツールが読めたので、両方が要ります。sandbox が Bash による受取用フォルダの読み取りを拒否しないと、スキルは止まります。
+settings のファイル（勧めるのは `~/.claude/settings.json`。[インストール](#install)を見てください）に、両方を足します。今の settings に足してください（置き換えないでください）。sandbox は既定で無効なので、`"enabled": true` も必須に含まれます。Claude の Bash と Read ツールが、受取用フォルダを読めなくなります。xlide とフックは sandbox の外で動くので、読めます。probe では `denyRead` だけだと Read ツールが読めたので、両方が要ります。sandbox が Bash による受取用フォルダの読み取りを拒否しないと、スキルは止まります。
 
 ```json
 {
@@ -213,7 +213,7 @@ Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20
    claude
    ```
 
-2. 選んだ方法の settings のファイル（`~/.claude/settings.json` か、プロジェクトの `.claude/settings.local.json` か `.claude/settings.json`）で、2 つの拒否をそのフォルダに変えます。ほかのキーはそのまま残します。変えた後の必須の設定は、次のとおりです。
+2. 必須の設定を書いたファイル（勧めるのは `~/.claude/settings.json`）で、2 つの拒否をそのフォルダに変えます。ほかのキーはそのまま残します。変えた後の必須の設定は、次のとおりです。
 
    ```json
    {
@@ -231,7 +231,7 @@ Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20
 
 すでに使っているフォルダから移るときは、拒否を置き換えずに、下の「フォルダを変えるとき」の順で行います。
 
-1 つのプロジェクトで使うときは、手順 1 のシェルの `export` の代わりに、そのプロジェクトの `.claude/settings.local.json` の `env` に書けます（`env` がすでにあれば、その中に足します）。シェルの `export` は、そのシェルから起動したすべてのセッションに効き、ほかのプロジェクトの MCP の定義の `${WORKBOOK_INTAKE_DIR}` にも届きます。
+1 つのプロジェクトで使うときは、手順 1 のシェルの `export` の代わりに、そのプロジェクトの `.claude/settings.local.json` の `env` に書けます（`env` がすでにあれば、その中に足します）。シェルの `export` は、そのシェルから起動したすべてのセッションに効き、ほかのプロジェクトの MCP の定義の `${WORKBOOK_INTAKE_DIR}` にも届きます。プラグインを user スコープで入れているときにこうすると、そのプロジェクトでは `~/received` を、ほかのプロジェクトでは既定の `~/workbook-intake` を使うことになります。どちらのフォルダの拒否も、`~/.claude/settings.json` に置いてください。
 
 ```json
 {
