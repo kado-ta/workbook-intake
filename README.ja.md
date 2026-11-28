@@ -259,14 +259,15 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 
 ### プラグインを外す
 
-1. 入れたスコープを付けて外します。`--scope` を省くと `user` が対象になります（[plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)）。`local` スコープのときは、そのプロジェクトのフォルダで実行します。最後に入れていた場所から外すと、確認の記録も消えます（[利用上の注意](#notes)の 6）。残すときは `--keep-data` を付けます。
+1. 受取用フォルダを空にします。残すブックは、別の場所に移します（フォルダの外のファイルは守られません。[利用上の注意](#notes)の 7）。この後の手順でフックや拒否が外れても、守るファイルが残らないようにするためです。[プロジェクトの xlide](#project-xlide)は sandbox の外で動くので、それを無効にする設定を消した時点で、拒否が残っていてもフォルダのファイルを読めます。
+2. 入れたスコープを付けて外します。`--scope` を省くと `user` が対象になります（[plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)）。`local` スコープのときは、そのプロジェクトのフォルダで実行します。最後に入れていた場所から外すと、確認の記録も消えます（[利用上の注意](#notes)の 6）。残すときは `--keep-data` を付けます。
 
    ```sh
    claude plugin uninstall workbook-intake@workbook-intake --scope <入れたスコープ>
    ```
 
-2. プラグインのために自分で足した設定のうち、`WORKBOOK_INTAKE_DIR`（シェルか `env`）と、[プロジェクトの xlide](#project-xlide)のために足した `disabledMcpjsonServers` の項目を消します。
-3. [必須の設定](#required-settings)と[推奨の設定](#recommended-settings)のうち、受取用フォルダの拒否は、フォルダを空にしてから消します。先に消すと、残ったファイルを Claude が読めるようになります。
+3. プラグインのために自分で足した設定のうち、`WORKBOOK_INTAKE_DIR`（シェルか `env`）と、[プロジェクトの xlide](#project-xlide)のために足した `disabledMcpjsonServers` の項目を消します。
+4. [必須の設定](#required-settings)と[推奨の設定](#recommended-settings)のうち、受取用フォルダの拒否を消します。
 
 <a name="usage"></a>
 

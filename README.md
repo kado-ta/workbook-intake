@@ -255,14 +255,15 @@ If a project defines its own `xlide` server with the same `uvx` command, Claude 
 
 ### Uninstall
 
-1. Uninstall at the scope you installed it at. Without `--scope`, the target is `user` ([plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)). For `local` scope, run it in that project's folder. Uninstalling from the last place it was installed also deletes the confirmation records (item 6 of Notes on use); add `--keep-data` to keep them.
+1. Empty the intake folder. Move the workbooks you keep somewhere else (files outside the folder are not protected; item 7 of Notes on use). Then no protected file is left when the next steps remove the hook and the denies. [A project's own xlide](#project-xlide) runs outside the sandbox, so once the setting that disables it is removed, it can read the folder whatever denies remain.
+2. Uninstall at the scope you installed it at. Without `--scope`, the target is `user` ([plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)). For `local` scope, run it in that project's folder. Uninstalling from the last place it was installed also deletes the confirmation records (item 6 of Notes on use); add `--keep-data` to keep them.
 
    ```sh
    claude plugin uninstall workbook-intake@workbook-intake --scope <scope you installed it at>
    ```
 
-2. Remove the settings you added yourself for the plugin: `WORKBOOK_INTAKE_DIR` (in the shell or in `env`) and the `disabledMcpjsonServers` entry added for [a project's own xlide](#project-xlide).
-3. Of the [required settings](#required-settings) and the [recommended settings](#recommended-settings), remove the intake folder's denies only after the folder is empty. Otherwise Claude can read the files left in it.
+3. Remove the settings you added yourself for the plugin: `WORKBOOK_INTAKE_DIR` (in the shell or in `env`) and the `disabledMcpjsonServers` entry added for [a project's own xlide](#project-xlide).
+4. Remove the intake folder's denies of the [required settings](#required-settings) and the [recommended settings](#recommended-settings).
 
 <a name="usage"></a>
 
