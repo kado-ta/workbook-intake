@@ -1,3 +1,4 @@
+import json
 import re
 import subprocess
 import unittest
@@ -21,3 +22,10 @@ class RepositoryTest(unittest.TestCase):
             if HOME_PATH.search(text):
                 offenders.append(name)
         self.assertEqual(offenders, [])
+
+    def test_project_settings_reject_the_project_xlide(self):
+        # The root .mcp.json is the plugin's MCP definition, but a session started in this
+        # repository also loads it as a project server. Unless the plugin is enabled here,
+        # no hook guards that server, and its root defaults to the intake folder.
+        settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        self.assertIn("xlide", settings.get("disabledMcpjsonServers", []))
