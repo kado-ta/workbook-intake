@@ -19,6 +19,8 @@ XLIDE_ENV = {"XLIDE_MCP_ALLOW_OUTSIDE_ROOTS": "0"}
 # in this repository (see tests/test_repository.py).
 MCP_FILE = "mcp/xlide.json"
 PROBE = "dev/probe/workbook-intake"
+# The dummy intake folder of the re-check steps in docs/runbooks/maintenance.md.
+PROBE_FOLDER = "~/workbook-intake-probe"
 
 
 def load_json(relative_path):
@@ -69,3 +71,14 @@ class ManifestTest(unittest.TestCase):
         del plugin_args[i:i + 2]
         self.assertEqual(without_root_value(probe["args"]), plugin_args)
         self.assertEqual(probe["env"], XLIDE_ENV)
+
+    def test_probe_settings_guard_the_dummy_folder(self):
+        # The re-check sessions start with --setting-sources project,local, so these files
+        # are the only denies and the only thing that turns the sandbox on. They must name
+        # the dummy folder the runbook uses, not the real intake folder.
+        read_deny = load_json("dev/probe/settings/session-3a-read-deny.json")
+        sandbox_deny = load_json("dev/probe/settings/session-3b-sandbox-deny.json")
+        self.assertEqual(read_deny["permissions"]["deny"], ["Read(%s/**)" % PROBE_FOLDER])
+        self.assertIs(sandbox_deny["sandbox"].get("enabled"), True)
+        self.assertEqual(sandbox_deny["sandbox"]["filesystem"]["denyRead"], [PROBE_FOLDER])
+        self.assertIs(sandbox_deny["sandbox"]["allowUnsandboxedCommands"], False)

@@ -1,5 +1,5 @@
 {
   "permissions": {
-    "deny": ["Read(~/workbook-intake/**)"]
+    "deny": ["Read(~/workbook-intake-probe/**)"]
   }
 }
