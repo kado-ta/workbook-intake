@@ -93,13 +93,30 @@ class ReadmeTest(unittest.TestCase):
         # The example shares the top-level keys of the required settings. Pasted as a second
         # "sandbox" or "permissions" key, the later one wins silently, so the example must be
         # the complete form that still turns the sandbox on and denies reading the folder.
+        # Compare with the required-settings block itself, so a value added there later is
+        # caught when the example is not updated.
+        def first_json(text, anchor):
+            start = text.index('<a name="%s"></a>' % anchor)
+            return json.loads(re.findall(r"```json\n(.*?)\n```", text[start:], flags=re.S)[0])
+
+        def missing(required, example, path=""):
+            out = []
+            for key, value in required.items():
+                where = "%s.%s" % (path, key)
+                if key not in example:
+                    out.append(where)
+                elif isinstance(value, dict):
+                    out += missing(value, example[key], where)
+                elif isinstance(value, list):
+                    out += ["%s[%r]" % (where, item) for item in value if item not in example[key]]
+                elif example[key] != value:
+                    out.append(where)
+            return out
+
         for name, text in (("README.md", EN), ("README.ja.md", JA)):
-            start = text.index('<a name="recommended-settings"></a>')
-            blocks = re.findall(r"```json\n(.*?)\n```", text[start:], flags=re.S)
-            settings = json.loads(blocks[0])
-            self.assertIs(settings["sandbox"]["enabled"], True, name)
-            self.assertIn("~/workbook-intake", settings["sandbox"]["filesystem"]["denyRead"], name)
-            self.assertIn("Read(~/workbook-intake/**)", settings["permissions"]["deny"], name)
+            required = first_json(text, "required-settings")
+            example = first_json(text, "recommended-settings")
+            self.assertEqual(missing(required, example), [], name)
 
     def test_install_names_both_scopes_and_files(self):
         for name, text in (("README.md", EN), ("README.ja.md", JA)):
