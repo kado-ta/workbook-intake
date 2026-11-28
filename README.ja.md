@@ -54,12 +54,12 @@
 
 GitHub から入れてください。手元の作業用コピーをマーケットプレイスにして入れないでください。プラグインがそのフォルダの中でそのまま動き、そこで動く sandbox 付きのセッションから書き換えられうるためです。
 
-プラグインは settings を配れないので、[必須の設定](#required-settings)は自分で書きます。プラグインをどちらの範囲で入れても、必須の設定は `~/.claude/settings.json` に書くことを勧めます。プロジェクトの settings に書くと、そのプロジェクトのセッションにしか効かず、ほかのプロジェクトのセッションからは、受取用フォルダを Bash や Read ツールで、確認も検査もなしに読めるためです。必須の設定は受取用フォルダの読み取りを止めるだけなので、プラグインを入れていないプロジェクトの作業は妨げません。プラグインの入れ方は、次の 2 通りのどちらかを選びます。
+プラグインは settings を配れないので、[必須の設定](#required-settings)は自分で書きます。プラグインをどちらの範囲で入れても、必須の設定は `~/.claude/settings.json` に書くことを勧めます。プロジェクトの settings に書くと、そのプロジェクトのセッションにしか効かず、ほかのプロジェクトのセッションからは、受取用フォルダを Bash や Read ツールで、確認も検査もなしに読めるためです。ただし、ユーザー設定の `sandbox.enabled: true` は、すべてのプロジェクトの Bash を sandbox の中で動かします。書けるのは作業ディレクトリや一時フォルダなどだけになり、通信はプロキシを通って、許可したドメインにしか出られません（[sandboxing](https://code.claude.com/docs/en/sandboxing.md)）。すべてのプロジェクトで sandbox を使いたくないときは、少なくとも `Read(...)` の deny だけはユーザー設定に置き、`sandbox` の 2 つ（`enabled` と `denyRead`）は、使うプロジェクトの settings に置きます。`Read(...)` の deny は、sandbox がなくても、Read ツールと、パスを名前で指すファイル操作のコマンド（`cat` など）を止めます。パスを名前で指さないコマンドは止めません（[permissions](https://code.claude.com/docs/en/permissions.md)）。どちらにしても、プロジェクトの settings で sandbox が切られることがあります（[制限](#limitations)）。プラグインの入れ方は、次の 2 通りのどちらかを選びます。
 
 | | すべてのプロジェクトで使う | 1 つのプロジェクトで使う |
 | --- | --- | --- |
 | プラグインの範囲 | `user`（`claude plugin install` の既定） | `local` |
-| 必須の設定を書くファイル | `~/.claude/settings.json` | `~/.claude/settings.json`（勧める）。プロジェクトのフォルダの `.claude/settings.local.json`（または `.claude/settings.json`）にも書ける |
+| 必須の設定を書くファイル | `~/.claude/settings.json` | `~/.claude/settings.json`（勧める）。すべてのプロジェクトで sandbox を使いたくないときは、`Read(...)` の deny だけを `~/.claude/settings.json` に、`sandbox` の 2 つをプロジェクトのフォルダの `.claude/settings.local.json`（または `.claude/settings.json`）に |
 
 プロジェクトの settings は、そのプロジェクトで起動したセッションにだけ効きます。プラグインが有効なのに必須の設定がないプロジェクトでは、スキルは最初の確かめで止まります。ただし、スキルを使わずに頼めば、Claude は受取用フォルダを読めます（[制限](#limitations)）。
 
@@ -101,7 +101,7 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
    claude plugin install workbook-intake@workbook-intake --scope local
    ```
 
-3. [必須の設定](#required-settings)を `~/.claude/settings.json` に足します（勧める書き方です。ほかのプロジェクトのセッションからも、受取用フォルダを読めなくなります）。そのプロジェクトのフォルダの `.claude/settings.local.json`（または `.claude/settings.json`）に書くこともできますが、そのプロジェクトで起動したセッションにしか効きません。プロジェクトの 2 つのファイルの違いは、共有されるかどうかです。`.claude/settings.local.json` は自分だけのものです（手で作ったときは `.gitignore` に足してください）。`.claude/settings.json` はコミットすると、そのプロジェクトで作業する全員に効きます。
+3. [必須の設定](#required-settings)を `~/.claude/settings.json` に足します（勧める書き方です。ほかのプロジェクトのセッションからも、受取用フォルダを読みにくくなります。その代わり、すべてのプロジェクトの Bash が sandbox の中で動きます）。すべてのプロジェクトで sandbox を使いたくないときは、`Read(...)` の deny だけを `~/.claude/settings.json` に足し、`sandbox` の 2 つ（`enabled` と `denyRead`）は、そのプロジェクトのフォルダの `.claude/settings.local.json`（または `.claude/settings.json`）に足します（[インストール](#install)の冒頭を見てください）。プロジェクトの 2 つのファイルの違いは、共有されるかどうかです。`.claude/settings.local.json` は自分だけのものです（手で作ったときは `.gitignore` に足してください）。`.claude/settings.json` はコミットすると、そのプロジェクトで作業する全員に効きます。
 4. そのプロジェクトで Claude Code を起動し直し、[すべてのプロジェクトで使う](#install-every-project)の手順 4 と同じ確かめを、そのプロジェクトで行います。
 
 <a name="pin"></a>
