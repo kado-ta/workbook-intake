@@ -216,11 +216,30 @@ For one project, instead of the shell `export` in step 1, you can set the variab
 
 The author checked with Claude Code 2.1.332 that a project's `env` takes precedence over the user settings and reaches Bash, the hooks, and the project's and the plugin's `.mcp.json`. This is not documented and may change between versions. After starting Claude Code, run `pgrep -fl 'xlide-mcp.*--read-only'` in a normal terminal and check that `--root` is that folder. If the variable does not reach xlide, xlide and the hooks look at different folders, so reads are expected to fail (it fails closed). Claude Code does not expand `~`, but the hooks and `doctor.sh` expand it themselves, and xlide receives it in the same form as the default.
 
+To change the folder, follow this order, so that the folder that holds the files stays protected throughout:
+
+1. Add the denies for the new folder, and keep those of the old one.
+2. Set `WORKBOOK_INTAKE_DIR` to the new folder, start Claude Code again, and move the files only after the last check of the [install](#install) (the `ls` that must fail with `Operation not permitted`) passes for the new folder. Files moved before the denies take effect are unprotected meanwhile.
+3. Remove the old folder's denies only after that folder is empty. Removing them earlier leaves the remaining files unprotected.
+
 <a name="project-xlide"></a>
 
 ### A project's own xlide
 
 If a project defines its own `xlide` server with the same `uvx` command, Claude Code uses one of them only, and the plugin's is dropped as a duplicate (observed with Claude Code 2.1.331). Disable the project's with `"disabledMcpjsonServers": ["xlide"]`. While the plugin is enabled, the hook denies every call to xlide that does not come from the analyst subagent, including calls to a project's own xlide server.
+
+<a name="uninstall"></a>
+
+### Uninstall
+
+1. Uninstall at the scope you installed it at. Without `--scope`, the target is `user` ([plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)). For `local` scope, run it in that project's folder. Uninstalling from the last place it was installed also deletes the confirmation records (item 6 of Notes on use); add `--keep-data` to keep them.
+
+   ```sh
+   claude plugin uninstall workbook-intake@workbook-intake --scope <scope you installed it at>
+   ```
+
+2. Remove the settings you added yourself for the plugin: `WORKBOOK_INTAKE_DIR` (in the shell or in `env`) and the `disabledMcpjsonServers` entry added for [a project's own xlide](#project-xlide).
+3. Of the [required settings](#required-settings) and the [recommended settings](#recommended-settings), remove the intake folder's denies only after the folder is empty. Otherwise Claude can read the files left in it.
 
 <a name="usage"></a>
 

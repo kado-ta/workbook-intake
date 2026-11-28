@@ -220,11 +220,30 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
 
 プロジェクトの `env` がユーザー設定より優先され、Bash・フック・プロジェクトとプラグインの `.mcp.json` に届くことは、作者の環境で確かめました（Claude Code 2.1.332）。ドキュメントには書かれていないので、版によって変わるかもしれません。起動した後に、通常のターミナルで `pgrep -fl 'xlide-mcp.*--read-only'` を実行し、`--root` がそのフォルダになっていることを確かめてください。届かないときは、xlide とフックが別のフォルダを見るので、読み取りは失敗する見込みです（読めない側に倒れます）。`~` は Claude Code が展開しませんが、フックと `doctor.sh` は自分で展開し、xlide には既定値と同じ形で渡ります。
 
+フォルダを変えるときは、ファイルのあるフォルダがいつも守られているように、次の順で行います。
+
+1. 新しいフォルダの拒否を足します。古いフォルダの拒否は残します。
+2. `WORKBOOK_INTAKE_DIR` を新しいフォルダに変えて Claude Code を起動し直し、新しいフォルダで[インストール](#install)の最後の確かめ（`ls` が `Operation not permitted` で失敗すること）が通ってから、ファイルを移します。拒否が効く前に移すと、そのあいだ守られません。
+3. 古いフォルダが空になってから、古いフォルダの拒否を外します。先に外すと、残ったファイルが守られなくなります。
+
 <a name="project-xlide"></a>
 
 ### プロジェクトの xlide
 
 プロジェクトが、同じ `uvx` のコマンドで `xlide` を定義していると、使われるのは片方だけで、プラグインのものは重複として外されます（Claude Code 2.1.331 で確認）。プロジェクトのほうは `"disabledMcpjsonServers": ["xlide"]` で無効にします。プラグインが有効な範囲では、サブエージェント（アナリスト）以外からの xlide の呼び出しは、プロジェクト自身の xlide サーバーへの呼び出しを含めて、フックがすべて拒否します。
+
+<a name="uninstall"></a>
+
+### プラグインを外す
+
+1. 入れたスコープを付けて外します。`--scope` を省くと `user` が対象になります（[plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)）。`local` スコープのときは、そのプロジェクトのフォルダで実行します。最後に入れていた場所から外すと、確認の記録も消えます（[利用上の注意](#notes)の 6）。残すときは `--keep-data` を付けます。
+
+   ```sh
+   claude plugin uninstall workbook-intake@workbook-intake --scope <入れたスコープ>
+   ```
+
+2. プラグインのために自分で足した設定のうち、`WORKBOOK_INTAKE_DIR`（シェルか `env`）と、[プロジェクトの xlide](#project-xlide)のために足した `disabledMcpjsonServers` の項目を消します。
+3. [必須の設定](#required-settings)と[推奨の設定](#recommended-settings)のうち、受取用フォルダの拒否は、フォルダを空にしてから消します。先に消すと、残ったファイルを Claude が読めるようになります。
 
 <a name="usage"></a>
 
