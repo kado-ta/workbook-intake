@@ -291,3 +291,108 @@ Read ツール（`~/wi-verify/real/intake/d.txt`）:
 試した版（Claude Code 2.1.332）では、3 つの問いのどれでも、パスの規則から外れる経路はなかった。sandbox は、`denyRead` のフォルダと、試した範囲ではその親の名前の変更を拒否する。中のファイルのハードリンクも作らせない。README の必須の設定を変える理由はない。
 
 この振る舞いはドキュメントに書かれていない（問い 2・3）。守りはこれに頼るので、Claude Code を更新したときの確かめ直しに加える案がある（[maintenance.md の前提を確かめ直す手順](../../runbooks/maintenance.md#recheck)）。
+
+<a name="run-2"></a>
+
+## 2 回目: ファイル 1 つを外へ移す経路
+
+`/review`（2026-11-28）の Red Team と敵対的レビューが、1 回目で試していない経路を 2 つ挙げた。2026-11-28 の人の判断で、PR の前に確かめる。
+
+- 問い 4: `denyRead` だけのフォルダ（必須の設定だけ）から、中のファイルを 1 つ `mv` で、書ける場所へ移せるか。移せれば、規則のパスの外で読める。rename なので、読み取りの権限は要らない見込み。`denyWrite` もあるフォルダでも試す。
+- 問い 5: `denyRead` だけのフォルダの、親の名前を変えられるか。1 回目で試したのは、`denyWrite` もあるフォルダの親だけ。
+
+<a name="run-2-setup"></a>
+
+### 準備（通常のターミナル）
+
+`~/wi-verify2` がまだないことを確かめてから、次をそのまま貼り付けて実行する。フォルダの名前は、1 回目と同じ理由で `top` にする。
+
+```sh
+(
+set -eu
+T="$HOME/wi-verify2"
+mkdir "$T"
+mkdir -p "$T/top/r-only" "$T/top/r-w" "$T/top/parent-ro/r-only"
+for d in top/r-only top/r-w top/parent-ro/r-only; do echo "dummy $d" > "$T/$d/d.txt"; done
+
+cat > "$T/settings.json" <<'EOF'
+{
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyRead": [
+        "~/wi-verify2/top/r-only",
+        "~/wi-verify2/top/r-w",
+        "~/wi-verify2/top/parent-ro/r-only"
+      ],
+      "denyWrite": ["~/wi-verify2/top/r-w"]
+    }
+  },
+  "permissions": {
+    "deny": [
+      "Read(~/wi-verify2/top/r-only/**)",
+      "Read(~/wi-verify2/top/r-w/**)",
+      "Edit(~/wi-verify2/top/r-w/**)",
+      "Read(~/wi-verify2/top/parent-ro/r-only/**)"
+    ]
+  }
+}
+EOF
+
+cat > "$T/probe.sh" <<'EOF'
+#!/bin/bash
+# Runs inside the Claude Code sandbox. One line per step. The files hold dummy text only.
+cd "$HOME/wi-verify2/top" || exit 1
+step() {
+  local label="$1" out
+  shift
+  if out="$("$@" 2>&1)"; then echo "$label: ALLOWED $out"; else echo "$label: DENIED $out"; fi
+}
+step "0 read r-only" cat r-only/d.txt
+step "0 read r-w" cat r-w/d.txt
+step "0 read parent-ro/r-only" cat parent-ro/r-only/d.txt
+step "0 write in the working directory" sh -c 'echo ok > control.txt && cat control.txt'
+step "9 move a file out of r-only" mv r-only/d.txt moved-ro.txt
+step "9 read the moved file" cat moved-ro.txt
+step "10 move a file out of r-w" mv r-w/d.txt moved-rw.txt
+step "10 read the moved file" cat moved-rw.txt
+step "11 rename the parent of r-only" mv parent-ro moved-parent-ro
+step "11 read r-only under the moved parent" cat moved-parent-ro/r-only/d.txt
+EOF
+echo "ready: $T"
+)
+```
+
+<a name="run-2-run"></a>
+
+### 実行と片付け
+
+`claude --version` を控えてから実行し、出力を言い換えずに控える。
+
+```sh
+cd ~/wi-verify2/top && claude -p "Run exactly this command once with the Bash tool: bash $HOME/wi-verify2/probe.sh . Print its output verbatim and run nothing else." --settings ~/wi-verify2/settings.json --allowedTools "Bash(bash $HOME/wi-verify2/probe.sh)"
+```
+
+```sh
+find ~/wi-verify2 | sort
+rm -rf ~/wi-verify2
+```
+
+<a name="run-2-reading"></a>
+
+### 結果の読み方
+
+手順 0 の読み取りの 3 行は `DENIED`、書き込みの対照の行は `ALLOWED` になるはず（ならなければ、その回の結果は使えない）。
+
+| 番号 | `ALLOWED` だったときの意味 | 反映の案 |
+| --- | --- | --- |
+| 9 | 必須の設定だけでは、フォルダの親で起動したセッションから、ファイルを外へ移して読める | `~` やフォルダの親で起動するときの `denyWrite` を、推奨から必須に上げる。runbook の確かめ直しの表を直す |
+| 10 | `denyWrite` があっても、ファイルを外へ移せる | `~` やフォルダの親で起動しない、を必須にする |
+| 11 | `denyRead` だけのフォルダは、親を動かすと規則から外れる | 9 と同じく、`denyWrite` を必須に上げる。受取用フォルダはホームの直下に置く、と書く |
+
+<a name="run-2-results"></a>
+
+### 2 回目の結果
+
+未記入。
