@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 created: 2026-11-28
 ---
 
@@ -42,7 +42,7 @@ created: 2026-11-28
 | 固定を動かす手順に、失敗したときの戻し方などがない | Red Team・敵対的 | 採用（D5） | 手順を足した（`15c8d68`） |
 | ファイル 1 つを外へ移す経路を試していない | Red Team・敵対的 | 採用（D6） | 2 回目の試験で、拒否されることを確かめた（`faf0f16`、`be041d8`） |
 | 英語版 README のアンカーと文書間のリンクのテストがない | Testing | 採用（D7） | テストを足した（`a1a81d0`） |
-| `.claude/settings.json` が実際のセッションで効くことを確かめていない | Red Team・敵対的 | 採用（D8） | PR の後に、起動し直して確かめる（未完了）。2026-11-29 の Crit のレビューの後、作者のルートの `.claude/settings.local.json`（Git の管理外）を、`enabledMcpjsonServers: ["xlide"]` から `disabledMcpjsonServers: ["xlide"]` に置き換えた（作者が通常のターミナルで行い、Claude が中身を読んで確かめた）。main や古いコミットに切り替えるとルートの `.mcp.json` が戻り、main には `.claude/settings.json` もないため。このファイルは、サブフォルダで起動したセッションからも、リポジトリのルートのものが読まれる |
+| `.claude/settings.json` が実際のセッションで効くことを確かめていない | Red Team・敵対的 | 採用（D8） | PR の後に、起動し直して確かめた（[PR の後の確かめ](#after-pr)の 3）。2026-11-29 の Crit のレビューの後、作者のルートの `.claude/settings.local.json`（Git の管理外）を、`enabledMcpjsonServers: ["xlide"]` から `disabledMcpjsonServers: ["xlide"]` に置き換えた（作者が通常のターミナルで行い、Claude が中身を読んで確かめた）。main や古いコミットに切り替えるとルートの `.mcp.json` が戻り、main には `.claude/settings.json` もないため。このファイルは、サブフォルダで起動したセッションからも、リポジトリのルートのものが読まれる |
 | 「どのツールにも書き換えさせない」の言い過ぎ、uv の環境変数、試したのが local スコープだけ、フォルダを移るときの書き方、runbook の表の限定、`env` の行の確かめ方、Plan のロールバックの説明 | core・各専門・Red Team・敵対的 | 採用（自動で直した） | `82176be` |
 | ほかの MCP サーバーがファイルを読める、キャッシュの版を共有する | Security・Red Team | 付録（確信度 4 以下） | 2 回目で、ほかの MCP サーバーの件は制限に書いた |
 
@@ -136,3 +136,23 @@ Codex は 25 件を挙げた。後退として挙げたのは 1 件（下の 1�
 | 25 | `pgrep` で出た PID をすべて止める案内は、ほかのプロジェクトの xlide も止める | 不採用（後の候補） | この PR より前からの文 |
 
 後の候補（この PR では直さない）: 9 の後半、10、11、12、14 の後半、16 の後半、23、25。PR の本文に挙げ、Issue にするかは人が決める。
+
+<a name="after-pr"></a>
+
+## PR の後の確かめ（[kado-ta/workbook-intake#6](https://github.com/kado-ta/workbook-intake/pull/6)）
+
+[Task 9](plan.md#task-9) の手順 5 と D8。2026-11-29、Claude Code 2.1.332、ブランチの `7be7ac2`。作者が通常のターミナルで行い、出力を貼ってもらった。
+
+| 確かめ | 結果 |
+| --- | --- |
+| 1. `mktemp -d` の空のフォルダで `claude --plugin-dir <リポジトリ>` を起動し、`/mcp` を見る | Plugin MCPs に `plugin:workbook-intake:xlide`（65 tools）がつながった。名前が `xlide` だけのサーバーはなかった |
+| 1. 同じセッションで `xlide_doctor` を 1 回呼ぶ | PreToolUse のフックが `workbook-intake: wrong_caller` で拒否した。サーバーの診断の結果は返らなかった |
+| 1. 通常のターミナルで `pgrep -fl 'xlide-mcp.*--read-only'` | 2 組（uvx と python）が出た。1 組の `--root` は、作者のユーザー設定の `env` の `WORKBOOK_INTAKE_DIR`（存在しないダミーのパス）だった。空のフォルダにはプロジェクトの `env` がないので、このセッションのものと見る。`mcp/xlide.json` の `${WORKBOOK_INTAKE_DIR:-~/workbook-intake}` は、ユーザー設定の値に展開された。もう 1 組は実際の受取用フォルダを root にしていて、閉じていなかったほかのセッションのものと見る（推測。どのセッションのものかは見分けていない） |
+
+| 2. リポジトリの `hooks/` で `claude` を起動し、`/mcp` を見る | `xlide` は出なかった。プロジェクトの MCP サーバーの欄もなかった（出たのは、ユーザーの MCP、claude.ai、ほかのプラグインのものだけ） |
+| 3. リポジトリのルートで `claude` を起動し、`/mcp` を見る（D8） | 2 と同じ。`xlide` は出なかった |
+
+読み取り:
+
+- プラグインの MCP の定義は、`plugin.json` の `mcpServers` が指す `mcp/xlide.json` から読まれる。サーバーの名前とツールの数は前と同じで（[research-plugin-behavior.md の項目 2](../20261124_workbook-intake/research-plugin-behavior.md) の 65 ツール）、フックの対象に入っている。
+- このリポジトリでは、ルートでもサブフォルダでも、守りのないプロジェクトの xlide が見つからなくなった（Codex の 1 回目の指摘 1 の直しの確かめ）。2 と 3 では、ルートの `.claude/settings.json` と、作者の `.claude/settings.local.json` の `disabledMcpjsonServers` も効いているので、`.mcp.json` がないことだけの効果とは切り分けていない。追跡するファイルに `.mcp.json` がないことは、`tests/test_repository.py` が守る。
