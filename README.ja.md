@@ -81,7 +81,7 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
    ```
 
 3. [必須の設定](#required-settings)を `~/.claude/settings.json` に足します。
-4. Claude Code を起動し直します。受取用フォルダにファイルを置く前に、Claude に `ls ~/workbook-intake` を実行させ、`Operation not permitted` で失敗することを確かめます。sandbox の外で動かす許可を求められたら、許可しないでください。失敗しないときは、必須の設定が効いていません（[トラブルシューティング](#troubleshooting)の `intake_dir_protected`）。
+4. Claude Code を起動し直します。受取用フォルダにファイルを置く前に、`/workbook-intake:analyze` を始め、スキルがファイルの名前を尋ねるところまで進むことを確かめます。そこまで進めば、スキルの最初の確かめ（sandbox が Bash による受取用フォルダの読み取りを拒否すること、`Read(...)` の deny があること、フックが動いていること）が通っています。名前は答えずに、そこでやめてください。途中で `xlide_doctor` の許可の確認が出たら、「いいえ」を選びます（[使い方](#usage)）。スキルが止まったときは、[トラブルシューティング](#troubleshooting)を見てください。settings を変えたとき（[推奨の設定](#recommended-settings)を足したときを含む）も、起動し直してこの確かめをやり直します。
 
 <a name="install-one-project"></a>
 
@@ -102,7 +102,7 @@ GitHub から入れてください。手元の作業用コピーをマーケッ�
    ```
 
 3. [必須の設定](#required-settings)を、そのプロジェクトのフォルダの `.claude/settings.local.json` に足します。プロジェクトの `.claude/settings.json` に書いても、このプロジェクトで起動したセッションには同じように効きます。違いは共有されるかどうかです。`.claude/settings.local.json` は自分だけのものです（手で作ったときは `.gitignore` に足してください）。`.claude/settings.json` はコミットすると、そのプロジェクトで作業する全員に効きます。
-4. そのプロジェクトで Claude Code を起動し直します。受取用フォルダにファイルを置く前に、Claude に `ls ~/workbook-intake` を実行させ、`Operation not permitted` で失敗することを確かめます。sandbox の外で動かす許可を求められたら、許可しないでください。失敗しないときは、必須の設定が効いていません（[トラブルシューティング](#troubleshooting)の `intake_dir_protected`）。
+4. そのプロジェクトで Claude Code を起動し直し、[すべてのプロジェクトで使う](#install-every-project)の手順 4 と同じ確かめを、そのプロジェクトで行います。
 
 <a name="pin"></a>
 
@@ -246,7 +246,7 @@ Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20
 フォルダを変えるときは、ファイルのあるフォルダがいつも守られているように、次の順で行います。
 
 1. 新しいフォルダの拒否を足します。古いフォルダの拒否は残します。
-2. `WORKBOOK_INTAKE_DIR` を新しいフォルダに変えて Claude Code を起動し直し、新しいフォルダで[インストール](#install)の最後の確かめ（`ls` が `Operation not permitted` で失敗すること）が通ってから、ファイルを移します。拒否が効く前に移すと、そのあいだ守られません。
+2. `WORKBOOK_INTAKE_DIR` を新しいフォルダに変えて Claude Code を起動し直し、新しいフォルダで[インストールの最後の確かめ](#install-every-project)（スキルがファイルの名前を尋ねるところまで進むこと）が通ってから、ファイルを移します。拒否が効く前に移すと、そのあいだ守られません。
 3. 古いフォルダが空になってから、古いフォルダの拒否を外します。先に外すと、残ったファイルが守られなくなります。
 
 <a name="project-xlide"></a>
@@ -272,7 +272,7 @@ Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20
 
 ## 使い方
 
-1. インストールの最後の確かめ（`ls` が拒否されること）が通ってから、ファイルを受取用フォルダに置きます（`.xlsx`・`.xlsm`・`.xlam`・`.xlsb`。100 MiB まで）。テンプレート（`.xltx`・`.xltm`）は、xlide が読めないため受け付けません。Excel で `.xlsx` か `.xlsm` に保存し直してから置いてください。
+1. インストールの最後の確かめ（スキルがファイルの名前を尋ねるところまで進むこと）が通ってから、ファイルを受取用フォルダに置きます（`.xlsx`・`.xlsm`・`.xlam`・`.xlsb`。100 MiB まで）。テンプレート（`.xltx`・`.xltm`）は、xlide が読めないため受け付けません。Excel で `.xlsx` か `.xlsm` に保存し直してから置いてください。
 2. ファイルの名前を示して、解析を頼みます。例: 「`sales.xlsx` を /workbook-intake:analyze で解析して」。Claude はフォルダの中を一覧できないので、名前を示してください。
 3. スキルが、固定の質問を出します。入力の確認と、検査に警告があるときだけの、警告の確認です。「確認した」「続ける」を選ぶと、フックが記録します。記録が効くのは、このセッションと、そのファイルの同じ中身だけです。
 4. 読み取り専用のサブエージェント `workbook-intake:excel-analyst` が、xlide でブックを読み、要約を返します。

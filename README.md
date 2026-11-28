@@ -77,7 +77,7 @@ Project settings apply only to sessions started in that project. In a project wh
    ```
 
 3. Add the [required settings](#required-settings) to `~/.claude/settings.json`.
-4. Start Claude Code again. Before you put any file in the intake folder, ask Claude to run `ls ~/workbook-intake` and check that it fails with `Operation not permitted`. If you are asked to allow running it outside the sandbox, do not allow it. If it does not fail, the required settings are not in effect (see `intake_dir_protected` in [Troubleshooting](#troubleshooting)).
+4. Start Claude Code again. Before you put any file in the intake folder, start `/workbook-intake:analyze` and check that the skill gets as far as asking for the file name. Reaching that point means the skill's first checks passed: the sandbox refuses Bash's read of the intake folder, the `Read(...)` deny is in place, and the hook is running. Do not give a name; stop there. If a permission prompt for `xlide_doctor` appears on the way, choose No (see [Usage](#usage)). If the skill stops, see [Troubleshooting](#troubleshooting). Whenever you change the settings (adding the [recommended settings](#recommended-settings) included), start Claude Code again and repeat this check.
 
 <a name="install-one-project"></a>
 
@@ -98,7 +98,7 @@ Project settings apply only to sessions started in that project. In a project wh
    ```
 
 3. Add the [required settings](#required-settings) to `.claude/settings.local.json` in that project folder. Writing them to the project's `.claude/settings.json` works the same for sessions started in this project. The difference is who gets them: `.claude/settings.local.json` is for you only (if you create it by hand, add it to `.gitignore`), while `.claude/settings.json`, once committed, applies to everyone who works in the project.
-4. Start Claude Code again in that project. Before you put any file in the intake folder, ask Claude to run `ls ~/workbook-intake` and check that it fails with `Operation not permitted`. If you are asked to allow running it outside the sandbox, do not allow it. If it does not fail, the required settings are not in effect (see `intake_dir_protected` in [Troubleshooting](#troubleshooting)).
+4. Start Claude Code again in that project, and run the same check as step 4 of [Every project](#install-every-project) there.
 
 <a name="pin"></a>
 
@@ -242,7 +242,7 @@ The author checked with Claude Code 2.1.332 that a project's `env` takes precede
 To change the folder, follow this order, so that the folder that holds the files stays protected throughout:
 
 1. Add the denies for the new folder, and keep those of the old one.
-2. Set `WORKBOOK_INTAKE_DIR` to the new folder, start Claude Code again, and move the files only after the last check of the [install](#install) (the `ls` that must fail with `Operation not permitted`) passes for the new folder. Files moved before the denies take effect are unprotected meanwhile.
+2. Set `WORKBOOK_INTAKE_DIR` to the new folder, start Claude Code again, and move the files only after the [last check of the install](#install-every-project) (the skill gets as far as asking for the file name) passes for the new folder. Files moved before the denies take effect are unprotected meanwhile.
 3. Remove the old folder's denies only after that folder is empty. Removing them earlier leaves the remaining files unprotected.
 
 <a name="project-xlide"></a>
@@ -268,7 +268,7 @@ If a project defines its own `xlide` server with the same `uvx` command, Claude 
 
 ## Usage
 
-1. After the last check of the install (the refused `ls`) passes, put the file in the intake folder (`.xlsx`, `.xlsm`, `.xlam`, `.xlsb`; up to 100 MiB). Templates (`.xltx`, `.xltm`) are not accepted because xlide cannot read them: save them as `.xlsx` or `.xlsm` in Excel first, then put the saved file in the folder.
+1. After the last check of the install (the skill gets as far as asking for the file name) passes, put the file in the intake folder (`.xlsx`, `.xlsm`, `.xlam`, `.xlsb`; up to 100 MiB). Templates (`.xltx`, `.xltm`) are not accepted because xlide cannot read them: save them as `.xlsx` or `.xlsm` in Excel first, then put the saved file in the folder.
 2. Ask Claude to analyze it by file name, for example "Analyze `sales.xlsx` with /workbook-intake:analyze". Claude cannot list the folder, so name the file.
 3. The skill shows two fixed questions: the input confirmation, and, only if the check reported warnings, a warning confirmation. Answering "Confirmed" or "Continue" is recorded by a hook. The record is valid for this session and this file content only.
 4. The read-only subagent `workbook-intake:excel-analyst` reads the workbook with xlide and returns a summary.
