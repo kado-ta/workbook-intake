@@ -122,3 +122,6 @@ Codex はこの PR で 2 回使った。
 | `gh pr checks 8`（`7a845c1`） | linux・macos とも pass |
 | macos のジョブのログ（Unit tests (sandbox-exec tests are required)） | `Ran 375 tests`、`OK`（スキップなし。sandbox の中でスキップした 26 件も動いた） |
 | linux のジョブのログ（Unit tests (macOS-only tests are skipped)） | `Ran 375 tests`、`OK (skipped=148)` |
+| `gh pr checks 8`（`9040729`、作業文書だけの変更） | linux・macos とも pass |
+| `gh pr checks 8`（`6ff4fa5`、challenge の直しの後。Crit で 2 回目の承認を受けてから push した） | linux・macos とも pass。macos は `Ran 375 tests`・`OK`（スキップなし）、linux は `Ran 375 tests`・`OK (skipped=148)` |
+| PR の本文 | challenge を実行していないと書いていたので、`cc-safe-pr edit` で、challenge の採否と後の候補を書いた本文に直した |
