@@ -84,6 +84,6 @@ runbook の「読み込みの拒否の settings」の行を、この結果で書
 | probe を作業コピーから入れ、設定も作業コピーから読む（runbook の、きれいな複製で動かす方針と合わない） | Red Team | 後の候補 | この PR より前からの手順 |
 | managed settings の確かめ方（MDM・server-managed、`/status`） | 敵対的 | 後の候補 | 確かめ方をドキュメントで確かめていない |
 | ダミーのフォルダと作業用のディレクトリの名前が似ている | Red Team（確信度 3） | 不採用 | 付録。本物のブックは巻き込まない |
-| `dev/probe/README.md` の "will carry them" が古い | 敵対的 | 報告だけ | この PR で変えていない行 |
+| `dev/probe/README.md` の "will carry them" が古い | 敵対的 | 採用（作者の指示） | 初めは、この PR で変えていない行なので報告だけにした。Crit のレビューの間に作者の指示で、runbook が今していること（付録の写し方と変えること、比べる値の表）に直した |
 
 QA（functional）: 全体のテスト、足したテストが壊れた設定（3b に `enabled` がない、3a・3b が本物のフォルダを名指しする）で落ちること、リンクとアンカーを確かめた。証跡は Git 管理外の `.gstack/tmp/qa-reports/` にある。直した後に取り直す。
