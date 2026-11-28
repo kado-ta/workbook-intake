@@ -111,6 +111,16 @@ class SkillTest(unittest.TestCase):
         self.assertLess(run[0], stop[0])
         self.assertLess(stop[0], step1[0])
 
+    def test_skill_requires_every_doctor_item(self):
+        # Step 0 must ask for an `ok` line for every item doctor.sh reports, no more.
+        doctor = (ROOT / "scripts" / "doctor.sh").read_text(encoding="utf-8")
+        items = set(re.findall(r"\breport (\w+) [01]\b", doctor))
+        paragraphs = self.text.split("\n\n")
+        stop = [p for p in paragraphs
+                if p.startswith("Stop") and "`ok intake_dir_protected`" in p]
+        self.assertTrue(stop)
+        self.assertEqual(set(re.findall(r"`ok (\w+)`", stop[0])), items)
+
     def test_skill_hook_check_uses_prefix(self):
         paragraphs = self.text.split("\n\n")
         check = [p for p in paragraphs if "xlide_doctor" in p and "wrong_caller" in p]

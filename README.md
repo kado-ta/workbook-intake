@@ -42,7 +42,7 @@ Files you let Claude read are sent to Anthropic as model input, and may also sta
 - xlide runs on Python 3.15. If it is not on the machine, uv fetches it on the first start (where it cannot be fetched, the xlide tools are not visible). Only the minor version (3.15) is pinned: uv uses a 3.15 that it manages itself, or else the `python3.15` on your PATH.
 - First run: `uvx` downloads a Python and the pinned packages, so it needs a network and takes a while.
 
-`scripts/doctor.sh` checks the requirements when the skill starts. It prints `ok <item>` or `missing <item>` for `macos`, `uvx`, `python3`, `sandbox_exec` and `intake_dir_protected`, and then `folder <path>`.
+`scripts/doctor.sh` checks the requirements when the skill starts. It prints `ok <item>` or `missing <item>` for `macos`, `uvx`, `python3`, `sandbox_exec`, `intake_dir_valid` and `intake_dir_protected`, and then `folder <path>`.
 
 <a name="install"></a>
 
@@ -430,7 +430,7 @@ If the skill stops at its first check because `xlide_doctor` returned a result o
 
 If, at the last check of the install, the current value on the `/sandbox` Overrides tab is not "Strict sandbox mode", either `allowUnsandboxedCommands: false` is not loaded, or a higher-priority setting (managed settings, `--settings` and the like) sets it to `true`. A locked tab whose "Current setting" row reads "Allow unsandboxed fallback" means a higher-priority setting decides it. The skill's checks can pass in either case. If you cannot change it, do not use the plugin. `/sandbox` opens only in an interactive session, so when you use `-p` or the Agent SDK, check it in an interactive session started with the same settings.
 
-`doctor.sh` items: `macos` (not macOS), `uvx` (uv not on PATH), `python3` (Command Line Tools missing, or its installation is not owned by root), `sandbox_exec` (`/usr/bin/sandbox-exec` missing), `intake_dir_protected` (the sandbox did not refuse Bash's listing of the intake folder: the required settings are missing, the sandbox is off, or the folder does not exist).
+`doctor.sh` items: `macos` (not macOS), `uvx` (uv not on PATH), `python3` (Command Line Tools missing, or its installation is not owned by root), `sandbox_exec` (`/usr/bin/sandbox-exec` missing), `intake_dir_valid` (the hook cannot use the intake folder setting: not an absolute path, `/` itself, contains `:`, a symlink, not a directory, or its real path is `/`; the `~user` form is not supported), `intake_dir_protected` (the sandbox did not refuse Bash's listing of the intake folder: the required settings are missing, the sandbox is off, or the folder does not exist).
 
 If the xlide tools are not visible, check in this order:
 

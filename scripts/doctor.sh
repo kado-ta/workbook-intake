@@ -41,6 +41,24 @@ fi
 
 if [ -x /usr/bin/sandbox-exec ]; then report sandbox_exec 0; else report sandbox_exec 1; fi
 
+# Same rule as the folder check in resolve_in_intake() in hooks/intake_common.py, which makes
+# the hooks refuse every file with intake_dir_invalid. One difference: Python expands
+# "~user/...", this script does not, so such a value stops here as not absolute.
+real_intake="$(realpath "$intake" 2>/dev/null)"
+case "$intake" in
+  *:*) intake_valid=1 ;;  # xlide splits --root on ":"
+  /*)
+    if [ "$intake" != "/" ] && [ ! -L "$intake" ] && [ -d "$intake" ] \
+        && [ -n "$real_intake" ] && [ "$real_intake" != "/" ]; then
+      intake_valid=0
+    else
+      intake_valid=1
+    fi
+    ;;
+  *) intake_valid=1 ;;
+esac
+if [ "$intake_valid" -eq 0 ]; then report intake_dir_valid 0; else report intake_dir_valid 1; fi
+
 # Under the required settings the sandbox refuses Bash's read of the intake folder with
 # "Operation not permitted". Only the whole line "ls: <path>: Operation not permitted" counts:
 # ls prints the path, so a substring match would accept a folder whose name has the phrase.
