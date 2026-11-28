@@ -59,6 +59,18 @@ case "$intake" in
 esac
 if [ "$intake_valid" -eq 0 ]; then report intake_dir_valid 0; else report intake_dir_valid 1; fi
 
+# Bash runs inside a Seatbelt sandbox only if sandbox-exec cannot apply another profile:
+# Seatbelt does not nest, and sandbox_apply then fails with exactly this line. Any Seatbelt
+# sandbox passes, not only Claude Code's.
+if sb_err="$(LC_ALL=C /usr/bin/sandbox-exec -p '(version 1)(allow default)' /usr/bin/true 2>&1 >/dev/null)"; then
+  sandboxed=1
+elif [ "$sb_err" = "sandbox-exec: sandbox_apply: Operation not permitted" ]; then
+  sandboxed=0
+else
+  sandboxed=1
+fi
+if [ "$sandboxed" -eq 0 ]; then report bash_sandboxed 0; else report bash_sandboxed 1; fi
+
 # Under the required settings the sandbox refuses Bash's read of the intake folder with
 # "Operation not permitted". Only the whole line "ls: <path>: Operation not permitted" counts:
 # ls prints the path, so a substring match would accept a folder whose name has the phrase.
@@ -67,7 +79,12 @@ if [ "$intake_valid" -eq 0 ]; then report intake_dir_valid 0; else report intake
 # the folder exists. The line is the one the BSD ls of macOS prints, so /bin/ls is called by
 # its full path: an ls found first on PATH (GNU coreutils, say) words it differently, and
 # could print the line without the sandbox refusing anything.
-if ls_err="$(LC_ALL=C /bin/ls -A "$intake" 2>&1 >/dev/null)"; then
+# macOS privacy protection (the Documents folder and the like) refuses a listing with the same
+# line, so the line counts only when Bash runs in a sandbox. Inside one, a folder that privacy
+# protection guards still passes without a denyRead rule; README says so.
+if [ "$sandboxed" -ne 0 ]; then
+  report intake_dir_protected 1
+elif ls_err="$(LC_ALL=C /bin/ls -A "$intake" 2>&1 >/dev/null)"; then
   report intake_dir_protected 1
 elif [ "$ls_err" = "ls: $intake: Operation not permitted" ]; then
   report intake_dir_protected 0

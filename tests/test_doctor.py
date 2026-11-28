@@ -82,12 +82,12 @@ class DoctorTest(unittest.TestCase):
         return subprocess.run(["/bin/bash", str(DOCTOR)], env=env, capture_output=True,
                               text=True, timeout=30)
 
-    def _run_in_seatbelt(self, denied, **extra):
+    def _run_in_seatbelt(self, denied, extra_rules="", **extra):
         # The refusal the sandbox gives under sandbox.filesystem.denyRead.
         profile = self.home.parent / "deny.sb"
         profile.write_text(
-            '(version 1)\n(allow default)\n(deny file-read-data (subpath "%s"))\n'
-            % os.path.realpath(denied))
+            '(version 1)\n(allow default)\n(deny file-read-data (subpath "%s"))\n%s\n'
+            % (os.path.realpath(denied), extra_rules))
         env = {"HOME": str(self.home), "PATH": str(self.bin) + ":/usr/bin:/bin"}
         env.update(extra)
         return subprocess.run(["/usr/bin/sandbox-exec", "-f", str(profile), "/bin/bash", str(DOCTOR)],
@@ -221,6 +221,32 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("missing intake_dir_valid", r.stdout.splitlines())
         self.assertIn("See README: Requirements", r.stdout)
+
+    @needs_sandbox
+    def test_outside_sandbox_bash_sandboxed_missing(self):
+        # needs_sandbox: only outside Seatbelt can sandbox-exec apply a profile.
+        self._fake_uvx()
+        r = self.run_doctor()
+        self.assertIn("missing bash_sandboxed", r.stdout.splitlines())
+
+    @needs_sandbox
+    def test_seatbelt_bash_sandboxed_ok(self):
+        self._fake_uvx()
+        r = self._run_in_seatbelt(self.intake)
+        self.assertIn("ok bash_sandboxed", r.stdout.splitlines())
+
+    @needs_sandbox
+    def test_protected_needs_bash_sandboxed(self):
+        # The sandbox refuses the listing, but sandbox-exec fails with another message, so
+        # nothing shows that Bash is in a sandbox: macOS privacy protection gives the same
+        # "Operation not permitted" outside one.
+        self._fake_uvx()
+        r = self._run_in_seatbelt(
+            self.intake, extra_rules='(deny process-exec (literal "/usr/bin/sandbox-exec"))')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        lines = r.stdout.splitlines()
+        self.assertIn("missing bash_sandboxed", lines)
+        self.assertIn("missing intake_dir_protected", lines)
 
     @needs_sandbox
     def test_seatbelt_denied_folder_is_protected(self):

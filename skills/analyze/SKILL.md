@@ -17,7 +17,7 @@ Run:
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh"
 ```
 
-Stop, show the output and point to README "Requirements" if the script exits non-zero, prints nothing, prints any line starting with `missing`, or does not print all six lines `ok macos`, `ok uvx`, `ok python3`, `ok sandbox_exec`, `ok intake_dir_valid` and `ok intake_dir_protected`.
+Stop, show the output and point to README "Requirements" if the script exits non-zero, prints nothing, prints any line starting with `missing`, or does not print all seven lines `ok macos`, `ok uvx`, `ok python3`, `ok sandbox_exec`, `ok intake_dir_valid`, `ok bash_sandboxed` and `ok intake_dir_protected`.
 
 The output also has a line `folder <path>`: the real path of the intake folder. If that line is absent, the folder does not exist; tell the person to create it and stop. Use that path as `<folder>` below.
 
