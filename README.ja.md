@@ -225,7 +225,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
    claude
    ```
 
-2. 必須の設定を書いたファイル（勧めるのは `~/.claude/settings.json`）で、2 つの拒否をそのフォルダに変えます。ほかのキーはそのまま残します。変えた後の必須の設定は、次のとおりです。
+2. 必須の設定を書いたファイル（勧めるのは `~/.claude/settings.json`）で、2 つの拒否をそのフォルダに変えます。`Read(...)` の deny をユーザー設定に、`sandbox` をプロジェクトの settings に分けて置いたとき（[インストール](#install)の冒頭）は、それぞれを置いたファイルで変えます。両方をプロジェクトの settings で変えると、ほかのプロジェクトのセッションの Read ツールには、新しいフォルダの拒否が効きません。ほかのキーはそのまま残します。変えた後の必須の設定は、次のとおりです。
 
    ```json
    {
@@ -257,7 +257,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 
 フォルダを変えるときは、ファイルのあるフォルダがいつも守られているように、次の順で行います。
 
-1. 新しいフォルダの拒否を足します。古いフォルダの拒否は残します。
+1. 新しいフォルダの拒否を、古いフォルダの拒否と同じファイルに足します。古いフォルダの拒否は残します。
 2. `WORKBOOK_INTAKE_DIR` を新しいフォルダに変えて Claude Code を起動し直し、新しいフォルダで[インストールの最後の確かめ](#install-every-project)（スキルがファイルの名前を尋ねるところまで進むこと）が通ってから、ファイルを移します。拒否が効く前に移すと、そのあいだ守られません。
 3. 古いフォルダが空になってから、古いフォルダの拒否を外します。先に外すと、残ったファイルが守られなくなります。
 
@@ -271,7 +271,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 
 ### プラグインを外す
 
-ほかの場所（別のプロジェクトや user スコープ）にもプラグインを入れたまま 1 か所だけ外すときは、手順 2 だけを行い、そのプロジェクトのために足した設定（そのプロジェクトの `env` の `WORKBOOK_INTAKE_DIR` と、`disabledMcpjsonServers` の項目）だけを消します。受取用フォルダとユーザー設定の拒否は、ほかの場所が使っています。最後の 1 か所を外すときは、次の手順をすべて行います。
+ほかの場所（別のプロジェクトや user スコープ）にもプラグインを入れたまま 1 か所だけ外すときは、手順 2 だけを行い、そのプロジェクトの `env` に足した `WORKBOOK_INTAKE_DIR` だけを消します。`disabledMcpjsonServers` の項目は残します。そのプロジェクトに[プロジェクトの xlide](#project-xlide)があると、項目を消した時点で、フックのないそのサーバーが、ほかの場所が使っている受取用フォルダを読めるようになるためです（ユーザー設定の拒否は MCP サーバーには効きません）。受取用フォルダとユーザー設定の拒否も、ほかの場所が使っています。最後の 1 か所を外すときは、次の手順をすべて行います。
 
 1. 受取用フォルダ（ほかのフォルダも使っていたなら、そのすべて）を空にします。残すブックは、別の場所に移します（フォルダの外のファイルは守られません。[利用上の注意](#notes)の 7）。この後の手順でフックや拒否が外れても、守るファイルが残らないようにするためです。[プロジェクトの xlide](#project-xlide)は sandbox の外で動くので、それを無効にする設定を消した時点で、拒否が残っていてもフォルダのファイルを読めます。
 2. 入れたスコープを付けて外します。`--scope` を省くと `user` が対象になります（[plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)）。`local` スコープのときは、そのプロジェクトのフォルダで実行します。最後に入れていた場所から外すと、確認の記録も消えます（[利用上の注意](#notes)の 6）。残すときは `--keep-data` を付けます。
@@ -343,7 +343,7 @@ Google スプレッドシートは直接読みません。`.xlsx` でダウン�
 - 文字列の検査は見逃すことがあり、誤検知もあります。ウイルス対策ではありません。ウイルス対策は、使う人の端末のものに任せてください。
 - 検査のあと、読むまでにファイルが差し替えられることがあります。受取用フォルダは sandbox の書き込みの範囲の外ですが、sandbox の外のもの（人や、ほかのアプリ）は差し替えられます。`denyWrite` を使ってください。
 - 推奨設定がない環境では、スキルを通らない使い方（ほかのスキルや、Bash で読むよう直接頼むこと）で、受取用フォルダを読めます。`doctor.sh` はスキルの中でしか動きません。
-- プロジェクトの settings（クローンしたリポジトリのコミット済みの `.claude/settings.json` を含む）は、ユーザー設定より優先されます。そこで `sandbox.enabled: false` にして sandbox を切ったり、`sandbox.excludedCommands` で一部のコマンドを sandbox の外で動かしたりすると、そのプロジェクトでは、それらのコマンドから受取用フォルダを読めます。`Read(...)` の deny はどの範囲でも合算されるので、Read ツールと、パスを名前で指すファイル操作のコマンド（`cat` など）は止まり続けます。sandbox を切る設定は、スキルの最初の確かめ（`doctor.sh`）で見つかりますが、`excludedCommands` は見つかりません。リポジトリの settings のこれらの値を無視させるには、sandbox を admin-required にします（managed settings か `--settings` で `allowUnsandboxedCommands: false`。[sandboxing](https://code.claude.com/docs/en/sandboxing.md)）。ユーザー設定の `allowUnsandboxedCommands: false` では、admin-required になりません。
+- プロジェクトの settings（クローンしたリポジトリのコミット済みの `.claude/settings.json` を含む）は、ユーザー設定より優先されます。そこで `sandbox.enabled: false` にして sandbox を切ったり、`sandbox.excludedCommands` で一部のコマンドを sandbox の外で動かしたりすると、そのプロジェクトでは、それらのコマンドから受取用フォルダを読めます。`Read(...)` の deny はどの範囲でも合算されるので、Read ツールと、パスを名前で指すファイル操作のコマンド（`cat` など）は止まり続けます。sandbox を切る設定は、スキルの最初の確かめ（`doctor.sh`）で見つかりますが、`excludedCommands` は見つかりません。リポジトリの settings（`.claude/settings.json` と `.claude/settings.local.json`）のこれらの値を無視させるには、sandbox を admin-required にします（managed settings か `--settings` で `allowUnsandboxedCommands: false`。[sandboxing](https://code.claude.com/docs/en/sandboxing.md)）。ユーザー設定の `allowUnsandboxedCommands: false` では、admin-required になりません。admin-required にする設定は、sandbox を有効にはしません。admin-required の間も、リポジトリの `sandbox.enabled: false` が無視されるのは、`~/.claude/settings.json` で `sandbox.enabled: true` にしているときだけです。
 - ほかの MCP サーバーやフック（ほかのプラグインのものを含む）は sandbox の外で動き、どちらの拒否も受けません。ファイルを読めるものを、受取用フォルダに向けないでください。
 - `disableAllHooks` は、どのスコープの設定（リポジトリの `.claude/settings.json` を含む）でもフックを止められます（管理設定のフックは除く）。プラグインのフックも止まる見込みです（推測で、確かめていません）。管理設定の `allowManagedHooksOnly` も、自分で入れたプラグインのフックを止めます。そのときも、プラグインの xlide のサーバーは読み込まれます。止まると、メインの会話から xlide を呼べ、入力の確認も検査も効きません。止まっている環境では使わないでください。
 - 検査は、Command Line Tools の Python 3.9.6 と、その expat 2.2.8 で動きます。Seatbelt は、乗っ取られた検査の書き込み・通信・実行を止めますが、判定そのものは守りません。文字コードの厳密な復号、DTD の拒否、1 部品 32 MiB の上限で、届く面を狭くしています。
