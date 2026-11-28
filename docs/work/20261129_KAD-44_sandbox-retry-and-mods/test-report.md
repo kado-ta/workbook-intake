@@ -59,4 +59,14 @@ QA（functional）: 直した後に、全体のテスト、2 つの新しいテ�
 
 ## Codex のレビュー
 
-未実施。
+<a name="codex-1"></a>
+
+### 1 回目（`codex review --base main`、2026-11-28T18:41:19Z、`96f7cf7`）
+
+作者が通常のターミナルで実行した。結果は `~/.codex/sessions` の記録の最終メッセージから読んだ。Codex の判定は "patch is incorrect"。Codex は README のテスト（17 件）と `git diff --check` を通したが、全体のテストは読み取り専用の環境で一時フォルダを作れず、完走していない、と書いている。challenge（`codex exec`）は実行していない。
+
+| # | 指摘 | 採否 | 理由・対応 |
+| --- | --- | --- | --- |
+| 1 | P1: `/sandbox` の Overrides のタブは、`allowUnsandboxedCommands` が `true` でも "Strict sandbox mode" を選択肢として出す。表示の有無では確かめにならない | 採用 | Claude Code 2.1.332 の本体で確かめた。Overrides のタブは "Allow unsandboxed fallback" と "Strict sandbox mode" の 2 つの選択肢で、開いたときにカーソルが当たるのが今の値（`defaultFocusValue` が今の値）。設定が上位の設定で固定されているときは、選べない表示と "Current setting" の行になる。sandbox が無効なら "Sandbox is not enabled"。選ぶと `setSandboxSettings` が local settings（`.claude/settings.local.json`）に書く。インストールの手順 4 を、カーソルが "Strict sandbox mode" にあること（または "Current setting" が "Strict sandbox mode" であること）を見て、Enter を押さずに閉じる、に直した |
+| 2 | P2: トラブルシューティングが、mod の件を guard が読み込まれない環境に限っている。組織の mod と管理者の設定も原因になる | 採用 | 制限の項目（`/review` で直した）と合わせた |
+| 3 | P3: `disableAllHooks` は、設定の優先順位を当てた後の値で決まる。プロジェクトの `false` はユーザー設定の `true` より優先される | 採用 | [hooks](https://code.claude.com/docs/en/hooks.md) の "Disable or remove hooks" の原文（[調査の 2](research-claude-code-docs.md#disable-all-hooks)）と合う。トラブルシューティングの「どの設定ファイルでも設定されているとき」は、この作業の前からの文だが、同じ段落を直しているので合わせて直した。制限の項目にも書いた |

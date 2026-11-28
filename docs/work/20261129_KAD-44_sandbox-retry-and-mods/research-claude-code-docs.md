@@ -95,6 +95,7 @@ permission-modes の "Available modes":
 - やり直しで deny の規則が確かめられるかは、読んだ範囲には書かれていない。
 - 分けて置く書き方（ユーザー設定に `allowUnsandboxedCommands`、プロジェクトに `enabled` と `denyRead`）は、`sandbox` の値がキーごとに合わさることを前提にする。"a project's other sandbox settings still apply" は、ユーザー設定の `false` とプロジェクトのほかの `sandbox` の値が一緒に効くことを示す。実機では確かめていない。README は、`/sandbox` の Overrides のタブの表示を人が見る手順にした。
 - `allowUnsandboxedCommands: false` だけでは、sandbox が起動できないとき、Claude Code は sandbox なしでコマンドを動かす（`failIfUnavailable` の文）。
+- `/sandbox` の Overrides のタブ（Codex のレビューの後に、Claude Code 2.1.332 の本体の文字列で確かめた。ドキュメントには書かれていない）: sandbox が有効で、設定が固定されていなければ、"Allow unsandboxed fallback" と "Strict sandbox mode" の 2 つの選択肢を出し、開いたときのカーソル（`defaultFocusValue`）は今の値に当たる。"Strict sandbox mode" の文字は、今の値がどちらでも出る。上位の設定で固定されているとき（`areSandboxSettingsLockedByPolicy` など）は、"Override settings are managed by a higher-priority configuration and cannot be changed locally." と "Current setting" の行を出す。sandbox が無効なら "Sandbox is not enabled"。選ぶと `setSandboxSettings({allowUnsandboxedCommands})` が呼ばれ、書けないときの文は local settings（`.claude/settings.local.json`）を名指しする。
 
 <a name="disable-all-hooks"></a>
 

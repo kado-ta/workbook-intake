@@ -65,6 +65,9 @@ created: 2026-11-29
 
 スキルの最初の確かめでは、この設定を確かめられない。ドキュメントによると、`/sandbox` の Overrides のタブに Strict sandbox mode と出るので（[settings-reference](https://code.claude.com/docs/en/settings-reference.md) の `sandbox.allowUnsandboxedCommands`）、インストールの最後の確かめで、人がそれを見る。
 
+> [!NOTE]
+> Codex のレビューで、Overrides のタブは "Strict sandbox mode" を選択肢として必ず出すので、表示の有無では確かめにならないことが分かった（Claude Code 2.1.332 の本体で確かめた。[試験記録](test-report.md#codex-1)）。手順は、開いたときにカーソルが当たっている今の値を見る、に変えた。
+
 <a name="decision-mods"></a>
 
 ### D2. mod の件は、制限とトラブルシューティングに書く
