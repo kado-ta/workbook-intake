@@ -159,6 +159,16 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("missing intake_dir_protected", r.stdout)
 
+    def test_realpath_on_path_is_not_used(self):
+        # A realpath that PATH finds first must not decide intake_dir_valid or the folder line.
+        self._fake_uvx()
+        fake = self.bin / "realpath"
+        fake.write_text("#!/bin/sh\necho /\n")
+        fake.chmod(stat.S_IRWXU)
+        lines = self._run_env().stdout.splitlines()
+        self.assertIn("ok intake_dir_valid", lines)
+        self.assertIn("folder " + str(self.intake), lines)
+
     def test_missing_folder_is_not_protected(self):
         self._fake_uvx()
         self.intake.rmdir()

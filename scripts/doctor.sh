@@ -44,20 +44,21 @@ if [ -x /usr/bin/sandbox-exec ]; then report sandbox_exec 0; else report sandbox
 # Same rule as the folder check in resolve_in_intake() in hooks/intake_common.py, which makes
 # the hooks refuse every file with intake_dir_invalid. One difference: Python expands
 # "~user/...", this script does not, so such a value stops here as not absolute.
-real_intake="$(realpath "$intake" 2>/dev/null)"
+# realpath is called by its full path, like ls below: one found first on PATH could answer
+# differently, and the folder line at the end uses this value too.
+real_intake="$(/bin/realpath "$intake" 2>/dev/null)"
 case "$intake" in
-  *:*) intake_valid=1 ;;  # xlide splits --root on ":"
+  *:*) report intake_dir_valid 1 ;;  # xlide splits --root on ":"
   /*)
     if [ "$intake" != "/" ] && [ ! -L "$intake" ] && [ -d "$intake" ] \
         && [ -n "$real_intake" ] && [ "$real_intake" != "/" ]; then
-      intake_valid=0
+      report intake_dir_valid 0
     else
-      intake_valid=1
+      report intake_dir_valid 1
     fi
     ;;
-  *) intake_valid=1 ;;
+  *) report intake_dir_valid 1 ;;
 esac
-if [ "$intake_valid" -eq 0 ]; then report intake_dir_valid 0; else report intake_dir_valid 1; fi
 
 # Bash runs inside a Seatbelt sandbox only if sandbox-exec cannot apply another profile:
 # Seatbelt does not nest, and sandbox_apply then fails with exactly this line. Any Seatbelt
@@ -94,11 +95,8 @@ fi
 
 # The real path of the intake folder, for the skill to build file paths from. Only
 # metadata is needed, so this works under the recommended sandbox settings.
-if [ -d "$intake" ]; then
-  folder="$(realpath "$intake" 2>/dev/null)"
-  if [ -n "$folder" ]; then
-    echo "folder $folder"
-  fi
+if [ -d "$intake" ] && [ -n "$real_intake" ]; then
+  echo "folder $real_intake"
 fi
 
 if [ "$missing" -ne 0 ]; then
