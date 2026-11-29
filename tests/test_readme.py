@@ -51,8 +51,7 @@ class ReadmeTest(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         doctor = (ROOT / "scripts" / "doctor.sh").read_text(encoding="utf-8")
-        items = re.findall(r"^\s*if .*; then report (\w+) 0;", doctor, flags=re.M)
-        items += re.findall(r"report (intake_dir_protected) [01]", doctor)
+        items = sorted(set(re.findall(r"\breport (\w+) [01]\b", doctor)))
         self.assertIn("uvx", items)
         codes = list(module.FAILURE_CODES) + list(module.WARNING_CODES) + items
         for name, text in (("README.md", EN), ("README.ja.md", JA)):

@@ -2,14 +2,19 @@ import os
 import platform
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.test_sandbox_profile import needs_sandbox
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCTOR = ROOT / "scripts" / "doctor.sh"
+sys.path.insert(0, str(ROOT / "hooks"))
+
+import intake_common as ic  # noqa: E402
 
 
 @unittest.skipUnless(platform.system() == "Darwin", "macOS only")
@@ -77,12 +82,12 @@ class DoctorTest(unittest.TestCase):
         return subprocess.run(["/bin/bash", str(DOCTOR)], env=env, capture_output=True,
                               text=True, timeout=30)
 
-    def _run_in_seatbelt(self, denied, **extra):
+    def _run_in_seatbelt(self, denied, extra_rules="", **extra):
         # The refusal the sandbox gives under sandbox.filesystem.denyRead.
         profile = self.home.parent / "deny.sb"
         profile.write_text(
-            '(version 1)\n(allow default)\n(deny file-read-data (subpath "%s"))\n'
-            % os.path.realpath(denied))
+            '(version 1)\n(allow default)\n(deny file-read-data (subpath "%s"))\n%s\n'
+            % (os.path.realpath(denied), extra_rules))
         env = {"HOME": str(self.home), "PATH": str(self.bin) + ":/usr/bin:/bin"}
         env.update(extra)
         return subprocess.run(["/usr/bin/sandbox-exec", "-f", str(profile), "/bin/bash", str(DOCTOR)],
@@ -154,12 +159,140 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("missing intake_dir_protected", r.stdout)
 
+    def test_realpath_on_path_is_not_used(self):
+        # A realpath that PATH finds first must not decide intake_dir_valid or the folder line.
+        self._fake_uvx()
+        fake = self.bin / "realpath"
+        fake.write_text("#!/bin/sh\necho /\n")
+        fake.chmod(stat.S_IRWXU)
+        lines = self._run_env().stdout.splitlines()
+        self.assertIn("ok intake_dir_valid", lines)
+        self.assertIn("folder " + str(self.intake), lines)
+
     def test_missing_folder_is_not_protected(self):
         self._fake_uvx()
         self.intake.rmdir()
         r = self.run_doctor()
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("missing intake_dir_protected", r.stdout)
+
+    def _hook_rejects_folder(self, value):
+        # The folder part of the hook's check: resolve_in_intake() returns
+        # intake_dir_invalid before it looks at the file.
+        env = {"HOME": str(self.home), "WORKBOOK_INTAKE_DIR": value}
+        with mock.patch.dict(os.environ, env):
+            _, reason = ic.resolve_in_intake("/nonexistent-kad53/x.xlsx")
+        return reason == "intake_dir_invalid"
+
+    def test_intake_dir_valid_matches_hook(self):
+        self._fake_uvx()
+        (self.home / "tilde dir").mkdir()
+        (self.home / "real-parent" / "sub").mkdir(parents=True)
+        (self.home / "via-link").symlink_to(self.home / "real-parent")
+        (self.home / "a:b").mkdir()
+        (self.home / "link").symlink_to(self.intake)
+        (self.home / "file").write_text("x")
+        valid = [
+            "",
+            str(self.intake),
+            "~/workbook-intake",
+            str(self.intake) + "/",
+            str(self.home / "tilde dir"),
+            str(self.home / "via-link" / "sub"),
+        ]
+        invalid = [
+            "relative/dir",
+            "/",
+            "//",
+            "/.",
+            str(self.home / "a:b"),
+            str(self.home / "link"),
+            str(self.home / "link") + "/",
+            str(self.home / "missing"),
+            str(self.home / "file"),
+        ]
+        for value in valid + invalid:
+            with self.subTest(value=value):
+                self.assertEqual(self._hook_rejects_folder(value), value in invalid)
+                lines = self._run_env(WORKBOOK_INTAKE_DIR=value).stdout.splitlines()
+                expected = "missing" if value in invalid else "ok"
+                self.assertIn(expected + " intake_dir_valid", lines)
+
+    def test_tilde_user_is_not_valid(self):
+        # The hook expands "~root"; doctor.sh does not, and stops rather than guess.
+        self._fake_uvx()
+        r = self._run_env(WORKBOOK_INTAKE_DIR="~root/x")
+        self.assertIn("missing intake_dir_valid", r.stdout.splitlines())
+
+    def test_invalid_folder_stops(self):
+        self._fake_uvx()
+        (self.home / "link").symlink_to(self.intake)
+        r = self._run_env(WORKBOOK_INTAKE_DIR=str(self.home / "link"))
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("missing intake_dir_valid", r.stdout.splitlines())
+        self.assertIn("See README: Requirements", r.stdout)
+
+    @needs_sandbox
+    def test_outside_sandbox_bash_sandboxed_missing(self):
+        # needs_sandbox: only outside Seatbelt can sandbox-exec apply a profile.
+        self._fake_uvx()
+        r = self.run_doctor()
+        self.assertIn("missing bash_sandboxed", r.stdout.splitlines())
+
+    @needs_sandbox
+    def test_seatbelt_bash_sandboxed_ok(self):
+        self._fake_uvx()
+        r = self._run_in_seatbelt(self.intake)
+        self.assertIn("ok bash_sandboxed", r.stdout.splitlines())
+
+    @needs_sandbox
+    def test_protected_needs_bash_sandboxed(self):
+        # The sandbox refuses the listing, but sandbox-exec fails with another message, so
+        # nothing shows that Bash is in a sandbox: macOS privacy protection gives the same
+        # "Operation not permitted" outside one.
+        self._fake_uvx()
+        r = self._run_in_seatbelt(
+            self.intake, extra_rules='(deny process-exec (literal "/usr/bin/sandbox-exec"))')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        lines = r.stdout.splitlines()
+        self.assertIn("missing bash_sandboxed", lines)
+        self.assertIn("missing intake_dir_protected", lines)
+
+    @needs_sandbox
+    def test_seatbelt_unprotected_folder_is_not_protected(self):
+        # Outside a sandbox, bash_sandboxed already stops intake_dir_protected, so the plain
+        # tests above reach the ls checks only inside Claude's Bash sandbox. Here Bash runs in
+        # Seatbelt with an unrelated path denied: only the ls checks can say missing.
+        self._fake_uvx()
+        unrelated = self.home / "unrelated"
+        unrelated.mkdir()
+        locked = self.home / "locked"
+        locked.mkdir()
+        self.addCleanup(os.chmod, locked, 0o700)
+        os.chmod(locked, 0)
+        tricky = self.home / "Operation not permitted"
+        tricky.mkdir()
+        self.addCleanup(os.chmod, tricky, 0o700)
+        os.chmod(tricky, 0)
+        cases = {
+            "readable": {},
+            "permission denied": {"WORKBOOK_INTAKE_DIR": str(locked)},
+            "phrase in path": {"WORKBOOK_INTAKE_DIR": str(tricky)},
+            "missing": {"WORKBOOK_INTAKE_DIR": str(self.home / "missing")},
+        }
+        for name, extra in cases.items():
+            with self.subTest(name):
+                r = self._run_in_seatbelt(unrelated, **extra)
+                lines = r.stdout.splitlines()
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertIn("ok bash_sandboxed", lines)
+                self.assertIn("missing intake_dir_protected", lines)
+        with self.subTest("ls on PATH"):
+            self._ls_on_path("ls: $last: Operation not permitted")
+            r = self._run_in_seatbelt(unrelated)
+            lines = r.stdout.splitlines()
+            self.assertIn("ok bash_sandboxed", lines)
+            self.assertIn("missing intake_dir_protected", lines)
 
     @needs_sandbox
     def test_seatbelt_denied_folder_is_protected(self):

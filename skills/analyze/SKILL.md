@@ -11,13 +11,15 @@ Never read the workbook yourself: no Read, no `unzip`, no Python in Bash, and no
 
 ## Step 0: requirements
 
+Whenever this step says to stop, tell the person what it says and end your turn. To find the cause, do not run other commands, read files or settings, or run doctor.sh again, also not outside the sandbox: Bash may not be sandboxed when a check fails. The person fixes the setup and starts the skill again.
+
 Run:
 
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh"
 ```
 
-Stop, show the output and point to README "Requirements" if the script exits non-zero, prints nothing, prints any line starting with `missing`, or does not print all five lines `ok macos`, `ok uvx`, `ok python3`, `ok sandbox_exec` and `ok intake_dir_protected`.
+Stop, show the output and point to README "Requirements" if the script exits non-zero, prints nothing, prints any line starting with `missing`, or does not print all seven lines `ok macos`, `ok uvx`, `ok python3`, `ok sandbox_exec`, `ok intake_dir_valid`, `ok bash_sandboxed` and `ok intake_dir_protected`.
 
 The output also has a line `folder <path>`: the real path of the intake folder. If that line is absent, the folder does not exist; tell the person to create it and stop. Use that path as `<folder>` below.
 
