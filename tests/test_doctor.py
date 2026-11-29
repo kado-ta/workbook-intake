@@ -249,6 +249,42 @@ class DoctorTest(unittest.TestCase):
         self.assertIn("missing intake_dir_protected", lines)
 
     @needs_sandbox
+    def test_seatbelt_unprotected_folder_is_not_protected(self):
+        # Outside a sandbox, bash_sandboxed already stops intake_dir_protected, so the plain
+        # tests above reach the ls checks only inside Claude's Bash sandbox. Here Bash runs in
+        # Seatbelt with an unrelated path denied: only the ls checks can say missing.
+        self._fake_uvx()
+        unrelated = self.home / "unrelated"
+        unrelated.mkdir()
+        locked = self.home / "locked"
+        locked.mkdir()
+        self.addCleanup(os.chmod, locked, 0o700)
+        os.chmod(locked, 0)
+        tricky = self.home / "Operation not permitted"
+        tricky.mkdir()
+        self.addCleanup(os.chmod, tricky, 0o700)
+        os.chmod(tricky, 0)
+        cases = {
+            "readable": {},
+            "permission denied": {"WORKBOOK_INTAKE_DIR": str(locked)},
+            "phrase in path": {"WORKBOOK_INTAKE_DIR": str(tricky)},
+            "missing": {"WORKBOOK_INTAKE_DIR": str(self.home / "missing")},
+        }
+        for name, extra in cases.items():
+            with self.subTest(name):
+                r = self._run_in_seatbelt(unrelated, **extra)
+                lines = r.stdout.splitlines()
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertIn("ok bash_sandboxed", lines)
+                self.assertIn("missing intake_dir_protected", lines)
+        with self.subTest("ls on PATH"):
+            self._ls_on_path("ls: $last: Operation not permitted")
+            r = self._run_in_seatbelt(unrelated)
+            lines = r.stdout.splitlines()
+            self.assertIn("ok bash_sandboxed", lines)
+            self.assertIn("missing intake_dir_protected", lines)
+
+    @needs_sandbox
     def test_seatbelt_denied_folder_is_protected(self):
         self._fake_uvx()
         r = self._run_in_seatbelt(self.intake)
