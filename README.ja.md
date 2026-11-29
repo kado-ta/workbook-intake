@@ -278,7 +278,7 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 xlide-mcp を同じ `uvx` のコマンドで動かすサーバーが、ほかにも定義されていると、使われるのは片方だけで、プラグインのものは重複として外されます（`/mcp` に `plugin:workbook-intake:xlide` が出ません）。重複かどうかは、サーバーの名前ではなくコマンドで決まります（[mcp](https://code.claude.com/docs/en/mcp.md) の "Scope hierarchy and precedence"）。直し方は、そのサーバーのスコープで違います（2026-11-30、Claude Code 2.1.332 で、名前の違うサーバーで確かめました）。
 
 - project（プロジェクトの `.mcp.json`。親のフォルダのものも読まれます）: settings の `disabledMcpjsonServers` に、そのサーバーの名前を書きます（例: `"disabledMcpjsonServers": ["xlide"]`）。断ったサーバーは `/mcp` に出なくなり、プラグインのものが戻ります。
-- local と user（`~/.claude.json`。`claude mcp add` などで足したもの）: `disabledMcpjsonServers` は効きません。`/mcp` で切っても（Disable in this project）、プラグインのものは外れたままです。`claude mcp remove <名前> --scope <local か user>` で消します（local は、そのプロジェクトのフォルダで実行します）。消す前に、そのサーバーの `command` と `args` が、プラグインの [`mcp/xlide.json`](mcp/xlide.json) と版の指定まで同じかを確かめます（違えば、重複ではない見込みで、消しても直りません）。user スコープのサーバーを消すと、すべてのプロジェクトから消えます。user スコープは確かめていません。local と同じになるのは、ドキュメントからの見込みです。
+- local と user（`~/.claude.json`。`claude mcp add` などで足したもの）: `disabledMcpjsonServers` は効きません。`/mcp` で切っても（Disable in this project）、プラグインのものは外れたままです。`claude mcp remove <名前> --scope <local か user>` で消します（local は、そのプロジェクトのフォルダで実行します）。消す前に、そのサーバーの `command` と `args` が、プラグインの [`mcp/xlide.json`](mcp/xlide.json) と版の指定まで同じかを、[トラブルシューティング](#troubleshooting)の手順 5 のとおり `${...}` を置き換えた後の値で確かめます（違えば、重複ではない見込みで、消しても直りません）。消す前にその定義を控えておけば、消してもプラグインのものが戻らないときに、`claude mcp add-json <名前> '<JSON>' --scope <スコープ>` で戻せます。user スコープのサーバーを消すと、すべてのプロジェクトから消えます。user スコープは確かめていません。local と同じになるのは、ドキュメントからの見込みです。
 
 プラグインが有効な範囲では、サブエージェント（アナリスト）以外からの xlide の呼び出しは、名前によらず、ほかの xlide サーバーへの呼び出しを含めて、フックがすべて拒否します。
 
@@ -447,7 +447,7 @@ xlide のツールが見えないときは、次の順に見ます。
 2. `/plugin` の Errors のタブで、プラグインの読み込みのエラーを見ます。
 3. 起動のしかたを見ます。`--safe-mode` では、プラグインも MCP のサーバーも読み込まれません。`--strict-mcp-config` ではプラグインのサーバーが外れ、`--disallowedTools` に `mcp__*` などを渡すと MCP のツールが外れます（[cli-reference](https://code.claude.com/docs/en/cli-reference.md)）。settings の `permissions.deny` に、MCP のツールやこのサーバーを名前だけで挙げた規則があるときも、同じように外れる見込みです（確かめていません）。
 4. 管理設定を見ます。`managed-mcp.json` があると、プラグインの MCP のサーバーは使えません。managed settings の `deniedMcpServers` に当たるサーバーと、`allowedMcpServers` があるときにそこに入っていないサーバーは、`/mcp` から消えます（[managed-mcp](https://code.claude.com/docs/en/managed-mcp.md)）。
-5. `/mcp` に、プラグインのもの（`plugin:workbook-intake:xlide`）がなく、名前によらず、xlide-mcp を同じ `uvx` のコマンドで動かすサーバーがあるなら、[プロジェクトの xlide](#project-xlide)を見てください。サーバーを選ぶと出る `Command` の行に `uvx` と `xlide-mcp` があるものが、候補です。`/mcp` で切ったサーバー（`◯`）も候補に入ります。候補の定義（`Config location` の行のファイル）の `command` と `args` を、プラグインの [`mcp/xlide.json`](mcp/xlide.json) と、版の指定まで比べてください（`/mcp` の表示では、`--root` の既定の値が省かれます）。違うときは、重複ではない見込みです（確かめていません）。消さずに、ほかの手順を見てください。
+5. `/mcp` に、プラグインのもの（`plugin:workbook-intake:xlide`）がなく、名前によらず、xlide-mcp を同じ `uvx` のコマンドで動かすサーバーがあるなら、[プロジェクトの xlide](#project-xlide)を見てください。サーバーを選ぶと出る `Command` の行に `uvx` と `xlide-mcp` があるものが、候補です。`/mcp` で切ったサーバー（`◯`）も候補に入ります。候補の定義（`Config location` の行のファイル）の `command` と `args` を、プラグインの [`mcp/xlide.json`](mcp/xlide.json) と、版の指定まで比べてください。比べるのは、両方の `${...}` を、そのセッションの環境変数の値に置き換えた後の値です。プラグインの `--root` は、`WORKBOOK_INTAKE_DIR` がなければ `~/workbook-intake` になります（`/mcp` の表示では、この既定の値が省かれます）。Claude Code は、置き換えた後の値で比べる見込みです（確かめていません）。違うときは、重複ではない見込みなので、消さずに、ほかの手順を見てください。
 
 スキルは AskUserQuestion で入力の確認を求めるので、AskUserQuestion が使えないセッション（`permissions.denyInsteadOfPrompting` が `true`、`--disallowedTools` で外した、など）では進められません。`--tools` は組み込みのツールを絞るので、そこに挙げなければ AskUserQuestion も外れる見込みです（確かめていません）。
 
