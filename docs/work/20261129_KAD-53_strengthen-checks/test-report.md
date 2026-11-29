@@ -241,6 +241,18 @@ folder <作者の受取用フォルダの実体のパス>
 - `bash_sandboxed` が `sandbox-exec` の文の完全一致に頼ること（敵対的・Red Team）。緩めると D1 の意図に反する。Claude Code と macOS を上げたら、Step 0 を実機で確かめる。
 - 0.1.1 から 0.1.2 への更新の確かめが Release の後になること（敵対的・Red Team）。作者の判断（[設計の D8](design.md#d8)）。
 
+`/security-review` も行い、見つかった脆弱性はなかった（2026-11-30、`440d6e4..e9a42c4`）。
+
+<a name="codex-1"></a>
+
+## Codex のレビュー（1 回目）
+
+2026-11-30、`codex review --base origin/main`（`e9a42c4`、作者が通常のターミナルで実行）。判定は "patch is incorrect"。指摘は 1 件。Codex は、関係するテストの一部と ShellCheck を動かして通った、Seatbelt のテストは sandbox の制約で動かしていない、と書いた。
+
+| 優先度 | 指摘 | 採否 |
+| --- | --- | --- |
+| P2 | README の手順 5 の見分け方（`Command` の行に `uvx` と `xlide-mcp`）では、版の違う xlide-mcp のサーバーも当たる。Codex によれば、Claude Code 2.1.332 はコマンドと引数で重複を判定するので、それは重複ではない。手順のまま `claude mcp remove --scope user` に進むと、直らないまま、ほかのプロジェクトでも使うサーバーを消す | 採る。手順 5 では 2 語を候補を探す目印にとどめ、定義の `command` と `args` を `mcp/xlide.json` と版の指定まで比べるようにした。「プロジェクトの xlide」の local と user の直し方にも、消す前の照合と、user スコープを消すとすべてのプロジェクトから消えることを足した。引数で判定する、という点は確かめていない（T2 は同じ定義どうしで試した） |
+
 <a name="not-checked"></a>
 
 ## 確かめていないこと
