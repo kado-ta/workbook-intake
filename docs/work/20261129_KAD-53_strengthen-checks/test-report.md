@@ -212,6 +212,35 @@ folder <作者の受取用フォルダの実体のパス>
 - `/mcp` の `Command` の表示は、`${WORKBOOK_INTAKE_DIR:-...}` の既定の値の部分を出さなかった。
 - T4 の 1 回目は、計画が「ふだんの受取用フォルダ」としたものが、空のフォルダではダミーの値になった。計画は、作者が受取用フォルダをプロジェクトの `env` だけで指定していることを考えていなかった。
 
+<a name="review"></a>
+
+## Task 7 のレビュー（`/review`）
+
+2026-11-30。gstack の `/review` で、`440d6e4` からの差分を見た。見たのは、本体のチェックリスト、専門のサブエージェント 5 つ（Testing・Maintainability・Security・Performance・Simplification）、Red Team、敵対的なレビュー（Claude のサブエージェント）。Codex は、作者の決まりで `/codex-handoff` から別に頼むので、ここでは動かしていない。Security と Performance は指摘なし。
+
+自動で直したもの:
+
+- runbook の、同じコマンドの xlide を見る文。項目 2 で写すときを除く、と書いていなかった。user スコープを確かめたように書いていた（確かめたのは local だけ）。
+- README の `intake_dir_invalid` の行。フックの規則（絶対パスでない、ディレクトリでない、実体が `/`）が抜けていた。
+- README の `bash_sandboxed` の説明。`sandbox-exec` が別の文で失敗したときも出ることと、その文を確かめた版を足した。
+
+作者が選んで直したもの:
+
+| 番号 | 指摘 | 指摘した者 | 直し方 |
+| --- | --- | --- | --- |
+| D1 | `doctor.sh` が sandbox の外では `ls` の前に止まるようになり、`ls` の判定を守る 5 つのテスト（読める、権限 0、名前に文言、PATH の `ls`、ない）は、sandbox の外の CI では判定を通らずに合格する | 本体・Testing・敵対的 | `test_seatbelt_unprotected_folder_is_not_protected`（Seatbelt の中で、関係のないパスだけを拒否し、`ok bash_sandboxed` と `missing intake_dir_protected` を確かめる） |
+| D2 | (1) README のインストールの手順 4 に、プライバシーの保護の下では通っても `denyRead` の確かめにならないことがない。許可の画面で許可したときのことも書いていない。(2) runbook の 1 回目と 2 回目のセッションで、ユーザー設定の `env` がシェルの値に勝つと、probe の xlide が別のフォルダを読む | 敵対的・Red Team | (1) 手順 4 とトラブルシューティングに足した。sandbox の中の場合は確かめていないと書いた。(2) xlide を呼ぶ前に `pgrep` で `--root` を見て、違えば止める手順を足した |
+| D3 | Step 0 で止まった後も、セッションが原因を調べ続けた（[T4 の 1 回目](#t4-first)）。sandbox がないときは、その調べものが sandbox の外で動く | 敵対的・Red Team | Step 0 の冒頭に、止まるときはターンを終え、ほかのコマンド・ファイルや settings の読み取り・`doctor.sh` のやり直しをしない、と書いた。`test_skill_step0_stop_ends_the_turn` |
+| D4 | `realpath` だけを PATH から引いていた。`intake_valid` の旗と、最後の `folder` の段の `realpath` の取り直しは、要らない | 敵対的・Simplification | `/bin/realpath` で呼び、`case` の中で `report` し、`folder` の段は `real_intake` を使う。`test_realpath_on_path_is_not_used` |
+
+直さずに残したもの（別の Issue の候補）:
+
+- `<link>/.` と書いた symlink のフォルダは、フックの判定も `intake_dir_valid` も通す（Testing）。フックの今の振る舞いで、この作業ではフックを変えない。
+- `needs_sandbox` をメソッドに付けると、`WORKBOOK_INTAKE_REQUIRE_SANDBOX=1` で sandbox がないときに失敗させる仕組みが効かない（敵対的）。既にある使い方で、今のテストは自分の確かめで落ちる。
+- SKILL.md の「seven lines」の数と、README の見出し「プロジェクトの xlide」が、内容（local・user を含む）より狭いこと（Maintainability、確信度が低い）。
+- `bash_sandboxed` が `sandbox-exec` の文の完全一致に頼ること（敵対的・Red Team）。緩めると D1 の意図に反する。Claude Code と macOS を上げたら、Step 0 を実機で確かめる。
+- 0.1.1 から 0.1.2 への更新の確かめが Release の後になること（敵対的・Red Team）。作者の判断（[設計の D8](design.md#d8)）。
+
 <a name="not-checked"></a>
 
 ## 確かめていないこと
