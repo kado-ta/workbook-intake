@@ -1,0 +1,222 @@
+---
+status: in-progress
+created: 2026-11-30
+---
+
+# KAD-53 の試験記録
+
+<a name="related"></a>
+
+## 関連
+
+- 課題: KAD-53（Linear）
+- 設計: [design.md](design.md)（[人が行う確かめ](design.md#human-checks)）
+- 計画: [plan.md](plan.md)（[Task 4](plan.md#task-4) の手順）
+- ドキュメントの確かめ: [research-claude-code-docs.md](research-claude-code-docs.md)
+
+<a name="environment"></a>
+
+## 環境と記録のしかた
+
+- macOS 26.7.1（25G241）、Claude Code 2.1.332（Homebrew の cask）。2026-11-29〜30 に、作者が通常のターミナルで行った。
+- 確かめたコミットは `94ffee1`。T0 で `git clone -q --no-local` した複製（`$D/repo`）から動かした。`doctor-main.sh` は、この作業の前の main（`440d6e4`）の `scripts/doctor.sh`。
+- ファイルの出力は `<repo>/tmp/kad53/`（Git の管理外）に書き、Claude が読んだ。Claude Code の画面の文は、作者が控えてそのまま貼ったもの。引用の中のホームフォルダは `~` に、作者の受取用フォルダのパスは `<作者の受取用フォルダ>` に置き換えた。
+
+<a name="automated"></a>
+
+## 自動のテスト
+
+| どこで | コマンド | 結果 |
+| --- | --- | --- |
+| Claude Code の sandbox の中 | `python3 -B -m unittest discover -s tests -t .` | 385 件、OK（skipped=29。Seatbelt を使うテストは sandbox の中では動かない） |
+| Claude Code の sandbox の中 | `shellcheck scripts/*.sh` | 終了コード 0 |
+| 通常のターミナル、複製（T0） | `WORKBOOK_INTAKE_REQUIRE_SANDBOX=1 python3 -B -m unittest discover -s tests -t . -v` | 385 件、OK、skipped なし（`t0-tests.txt`） |
+
+<a name="t0"></a>
+
+## T0. 直す前の `doctor.sh` で、新しいテストが失敗する
+
+複製の `scripts/doctor.sh` を `doctor-main.sh` に差し替えて `tests.test_doctor` を動かし（`t0-before-fix.txt`）、戻した。
+
+- 結果: 22 件のうち、Task 1 と Task 2 で足した 6 つのテストが失敗した（`FAILED (failures=20)`。`test_intake_dir_valid_matches_hook` は subTest ごとに 15 件）。どれも、出るはずの行がないための失敗。ほかのテストは通った。
+- 失敗したテスト: `test_intake_dir_valid_matches_hook`・`test_tilde_user_is_not_valid`・`test_invalid_folder_stops`・`test_outside_sandbox_bash_sandboxed_missing`・`test_seatbelt_bash_sandboxed_ok`・`test_protected_needs_bash_sandboxed`。
+- 戻した後の `git status --short` は何も出さなかった。
+- 気づいたこと: `test_protected_needs_bash_sandboxed` は、Seatbelt の profile で `/usr/bin/sandbox-exec` の実行を止める。そのとき `[ -x /usr/bin/sandbox-exec ]` も失敗するので、`sandbox_exec` も `missing` になる。そのため、このテストの終了コードの確かめは弱く、`missing intake_dir_protected` の確かめが支えている（main の `doctor.sh` は、このテストで `ok intake_dir_protected` を出した）。
+
+<a name="t1"></a>
+
+## T1. プライバシーの保護（D1）
+
+ターミナル.app（書類のフォルダもフルディスクアクセスも許していない）で、`~/Documents/workbook-intake-tcc-probe` に `probe-note.txt` を置いて行った。書類のフォルダへのアクセスを求める画面が出て、作者は許可しなかった。
+
+| ファイル | 中身 |
+| --- | --- |
+| `t1-main.txt`（main の `doctor.sh`） | `ok macos`・`ok uvx`・`ok python3`・`ok sandbox_exec`・`ok intake_dir_protected`・`folder ~/Documents/workbook-intake-tcc-probe`、`exit=0` |
+| `t1-new.txt`（直した `doctor.sh`） | `ok macos`・`ok uvx`・`ok python3`・`ok sandbox_exec`・`ok intake_dir_valid`・`missing bash_sandboxed`・`missing intake_dir_protected`・`folder ~/Documents/workbook-intake-tcc-probe`・`See README: Requirements`、`exit=1` |
+| `t1-nest.txt`（sandbox の外の入れ子の `sandbox-exec`） | `exit=0` |
+| `t1-python.txt`（Command Line Tools の `python3` で開く） | `PermissionError: [Errno 1] Operation not permitted: '~/Documents/workbook-intake-tcc-probe/probe-note.txt'`、`exit=1` |
+
+- Issue の見立てのとおり、main の `doctor.sh` は、sandbox の外で、プライバシーの保護が止めたフォルダに `ok intake_dir_protected` を出した。
+- 直した `doctor.sh` は、`bash_sandboxed` と `intake_dir_protected` を `missing` にして止まった。
+- sandbox の外では、入れ子の `sandbox-exec` は成功した。設計の D1 の推測（「sandbox の外では成功する」）のとおり。
+- フックが使う `python3` も、同じアプリからはファイルを開けなかった。設計の D1 の見込みのとおり。
+
+<a name="t2"></a>
+
+## T2. プラグインの xlide が外れる条件と直し方（D4・D5）
+
+`~/tmp/kad53-probe`（`.mcp.json` は、そことその親のフォルダにない）で、複製の `dev/probe/workbook-intake` を `--scope local` で入れた。本物のプラグインは別のプロジェクトにだけ local スコープで入っていて、ここでは有効でない。`claude mcp add-json --scope local probe-xlide-copy "<probe の mcp/xlide.json の xlide の定義>"` で、名前の違う、同じコマンドのサーバーを足した。どのセッションも `WORKBOOK_INTAKE_DIR='~/workbook-intake-probe' claude` で起動した。
+
+1 回目に、作者のシェルに `O` と `D` が入っておらず、準備の 5 行がすべて失敗した。何も登録されていないことを確かめてから、やり直した。
+
+<a name="t2-local"></a>
+
+### local スコープの、名前の違うサーバー
+
+1. 足した直後の `/mcp`:
+
+   ```text
+   Local MCPs (~/.claude.json [project: ~/tmp/kad53-probe])
+   ✔ probe-xlide-copy          65 tools
+   User MCPs (~/.claude.json)
+   ✔ playwright                25 tools
+   claude.ai
+   ✔ claude.ai Claude Docs     9 tools
+   ✔ claude.ai Google Sheets   9 tools
+   ✔ claude.ai Linear          70 tools
+   Plugin MCPs (/plugin to manage)
+   ✔ easel                     1 tool
+   Other MCPs
+   ◯ computer-use
+   ```
+
+   `plugin:workbook-intake:xlide` は出ず、重複で外したという表示もなかった。probe のプラグインは入っていて、有効だった（`installed_plugins.json` と、作業用のディレクトリの `.claude/settings.local.json` の `enabledPlugins`）。
+
+   `probe-xlide-copy` を選んだときの表示:
+
+   ```text
+   Status:           ✔ connected
+   Command:          uvx --no-config --from xlide-mcp==1.2.4 --with pyopenvba==6.6.0 --with pyofficeeditor==0.4.1 --with pyvbaanalysis==3.0.3 --with mcp==2.3.0 xlide-mcp --root ${WORKBOOK_INTAKE_DIR} --read-only
+   Protocol:         2026-07-28
+   Config location:  ~/.claude.json [project: ~/tmp/kad53-probe]
+   Capabilities:     65 tools · 2 resources
+   ```
+
+   定義の `--root` は `${WORKBOOK_INTAKE_DIR:-~/workbook-intake-probe}` だが、表示は `${WORKBOOK_INTAKE_DIR}` で、既定の値の部分が出なかった。
+
+2. 「Disable in this project」で切り、起動し直した後の `/mcp`: `Local MCPs` に `◯ probe-xlide-copy`。ほかは 1 と同じで、`plugin:workbook-intake:xlide` は出なかった。`~/.claude.json` のこのディレクトリの `disabledMcpServers` は `["probe-xlide-copy"]` だった（Claude が直接読んだ。計画の `t2-disabled.json` は作っていない）。
+3. `claude mcp remove probe-xlide-copy --scope local` の後の `/mcp`: `Local MCPs` の欄がなくなり、`Plugin MCPs` に `✔ plugin:workbook-intake:xlide   65 tools` が出た。`remove` の後も、`disabledMcpServers` には `["probe-xlide-copy"]` が残った。
+
+<a name="t2-project"></a>
+
+### project スコープの、名前の違うサーバー
+
+4. 作業用のディレクトリの `.mcp.json` に、同じ定義を `probe-xlide-copy2` という名前で置いた。許可を聞かれ、このサーバーだけを許可した（`.claude/settings.local.json` の `enabledMcpjsonServers` が `["probe-xlide-copy2"]`。画面の文は控えていない）。`/mcp`: `Project MCPs (~/tmp/kad53-probe/.mcp.json)` に `✔ probe-xlide-copy2   65 tools`。`plugin:workbook-intake:xlide` は出なかった。
+5. `--settings` で `{"disabledMcpjsonServers": ["probe-xlide-copy2"]}` を足して起動した後の `/mcp`: `Project MCPs` の欄がなくなり、`Plugin MCPs` に `✔ plugin:workbook-intake:xlide   65 tools` が出た。`enabledMcpjsonServers` の許可が残っていても、断る設定が勝った。
+
+<a name="t2-summary"></a>
+
+### まとめ
+
+| 同じコマンドのサーバー | プラグインの xlide |
+| --- | --- |
+| local、名前が違う | 外れる |
+| local、`/mcp` で切った | 外れたまま |
+| local、`claude mcp remove` で消した | 戻る |
+| project、名前が違う | 外れる |
+| project、`disabledMcpjsonServers` で断った | 戻る（断ったサーバーは `/mcp` に出ない） |
+
+user スコープは、ほかのセッションに響くので試していない（設計の [T2](design.md#t2)）。
+
+<a name="t3"></a>
+
+## T3. `~/.claude.json` の MCP のサーバー（D7）と `/status`（D6）
+
+T2 の作業用のディレクトリで、probe を入れたまま、`.mcp.json` を消して行った。
+
+1. `WORKBOOK_INTAKE_DIR='~/workbook-intake-probe' claude` の `/mcp`: `User MCPs (~/.claude.json)` に `✔ playwright   25 tools`、`Plugin MCPs` に `✔ easel   1 tool` と `✔ plugin:workbook-intake:xlide   65 tools`。claude.ai の 3 つと `◯ computer-use`。「7 servers」。
+2. `WORKBOOK_INTAKE_DIR='~/workbook-intake-probe' claude --setting-sources project,local` の `/mcp`: `User MCPs` の欄がなく、`playwright` は出なかった。`Plugin MCPs` に `✔ easel   1 tool` と `✔ plugin:workbook-intake:xlide   65 tools`。claude.ai の 3 つと `◯ computer-use`。「6 servers」。
+
+   同じセッションの `/status` の Status のタブ: `Setting sources:   Project local settings`。`Skipped sources` の行はなかった。
+3. `claude doctor`（`t3-doctor.txt`）の、設定に関わる行:
+
+   ```text
+   Managed settings (remote): not fetched — requires an Enterprise or Team subscription
+   Organization policy: not applicable to individual subscription plans
+   ```
+
+   最後は `No installation issues found.` で、捨てられた設定の一覧の項目はなかった。
+
+- `--setting-sources project,local` で、`~/.claude.json` の user スコープの MCP のサーバーも外れた。local で有効にした probe のプラグインの xlide は残った。
+- `Setting sources` の行に `Enterprise managed settings` がなく、作者の環境には、policy のキーを届ける managed の源がない。
+- 2 の最初の 1 回は、`.mcp.json` を消し損ねたまま行った。作者が誤りとしたので、上の結果には使っていない（そのときも `playwright` は出ず、`probe-xlide-copy2` がプラグインの xlide を外していた）。
+
+片付け: `claude plugin uninstall workbook-intake@workbook-intake-probe --scope local` が `✔ Uninstalled plugin: workbook-intake (scope: local)`、`claude plugin marketplace remove workbook-intake-probe` が `✔ Removed marketplace: workbook-intake-probe`。本物のプラグインの記録は、前後で同じだった（`t2-real-before.json` と `t2-real-after.json` を `cmp` で比べた）。
+
+<a name="t4"></a>
+
+## T4. 新しい Step 0 が実際のセッションで通る（D1・D2）
+
+空のフォルダ `~/tmp/kad53-t4` で `claude --plugin-dir "$D/repo"` を起動し、`/workbook-intake:analyze` を始めた。
+
+<a name="t4-first"></a>
+
+### 1 回目: ユーザー設定の受取用フォルダがダミー
+
+作者のユーザー設定の `env` は `WORKBOOK_INTAKE_DIR` をダミーの値（`/dev/null` の下の、ディレクトリになれないパス）にしていて、本物のフォルダは、プラグインを使うプロジェクトの `.claude/settings.local.json` の `env` だけにある。そのため、空のフォルダではダミーの値になった。`doctor.sh` の出力（終了コード 1）:
+
+```text
+ok macos
+ok uvx
+ok python3
+ok sandbox_exec
+missing intake_dir_valid
+ok bash_sandboxed
+missing intake_dir_protected
+See README: Requirements
+```
+
+- 実際の Claude Code の sandbox の中で `ok bash_sandboxed` が出た。
+- `intake_dir_valid` が、ディレクトリでない指定を止めた。
+- スキルは Step 0 で止まった。計画の Task 5 の Step 2 に当たるので、作者に判断を求め、作者はやり直すことにした。
+- 気づいたこと（KAD-53 の範囲外）: このセッションは、`doctor.sh` が失敗した後に、すぐには止まらなかった。README の grep と抜き出し、変数の `echo`、settings と `~/.zshrc` の grep を Bash で行ってから止まった。Step 0 の「出力を見せ、README を示して止まる」より多い。受取用フォルダは読んでいない。
+
+<a name="t4-second"></a>
+
+### 2 回目: プロジェクトの `env` に本物のフォルダ
+
+作者がプラグインを使うプロジェクトと同じ形で、`~/tmp/kad53-t4/.claude/settings.local.json` に `{"env": {"WORKBOOK_INTAKE_DIR": "<作者の受取用フォルダ>"}}` を置いた。拒否の設定（`denyRead` と `Read(...)` の deny）は、作者のユーザー設定にある。
+
+```text
+ok macos
+ok uvx
+ok python3
+ok sandbox_exec
+ok intake_dir_valid
+ok bash_sandboxed
+ok intake_dir_protected
+folder <作者の受取用フォルダの実体のパス>
+```
+
+- Read（`<folder>/workbook-intake-read-check.xlsx`）: `Error: File is in a directory that is denied by your permission settings.`
+- `xlide_doctor`: `Error: PreToolUse:mcp__plugin_workbook-intake_xlide__xlide_doctor hook error: workbook-intake: wrong_caller. See the README (Troubleshooting).`（貼られた出力に、許可の確認は出ていない）
+- agent teams はオフ（Agent ツールに `name`・`team_name` がない）。
+- スキルはファイルの名前を尋ねるところまで進み、作者はそこでやめた。
+
+<a name="differences"></a>
+
+## 設計の見込みと違ったこと
+
+- `/mcp` で切った（`disabledMcpServers` に入れた）local のサーバーも、プラグインの xlide を外し続けた。ドキュメントは "an enabled server above counts as a duplicate" と書く（[調査の 1](research-claude-code-docs.md#duplicates)）。設計の D4 の分かれ道のうち、「数える」のほうになったので、local・user の直し方は `claude mcp remove` にした。
+- `disabledMcpjsonServers` で断った project のサーバーは、`/mcp` に出なかった。ドキュメントの "Server status" には `✘ Rejected (see disabledMcpjsonServers in settings)` とある（[調査の 2](research-claude-code-docs.md#disable)）。
+- `/mcp` の `Command` の表示は、`${WORKBOOK_INTAKE_DIR:-...}` の既定の値の部分を出さなかった。
+- T4 の 1 回目は、計画が「ふだんの受取用フォルダ」としたものが、空のフォルダではダミーの値になった。計画は、作者が受取用フォルダをプロジェクトの `env` だけで指定していることを考えていなかった。
+
+<a name="not-checked"></a>
+
+## 確かめていないこと
+
+- user スコープの、同じコマンドのサーバー。local と同じく、`/mcp` で切っても外れたままで、`claude mcp remove --scope user` で戻ると見込む（ドキュメントは local・project・user を、プラグインより上位のスコープとしてまとめて書く）。
+- `claude doctor` が、捨てられた設定があるときに何を出すか。
+- フックそのものが、プライバシーの保護の下で何を返すか（T1 で確かめたのは、同じアプリから動かした `python3`）。xlide（uv の Python）も確かめていない。
+- シェルの `WORKBOOK_INTAKE_DIR` と、ユーザー設定の `env` の `WORKBOOK_INTAKE_DIR` の、どちらが勝つか。作者のユーザー設定は `env` でダミーの値を置いているので、ユーザー設定を読む probe のセッション（runbook の 1 回目と 2 回目）では、`WORKBOOK_INTAKE_DIR='~/workbook-intake-probe'` を付けても、ダミーの値になっていた見込みがある（推測）。T2 と T3 の結果は、xlide の `--root` の値によらない。

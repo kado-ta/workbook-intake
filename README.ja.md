@@ -275,13 +275,18 @@ settings のファイル（勧めるのは `~/.claude/settings.json`。[イン�
 
 ### プロジェクトの xlide
 
-プロジェクトが、同じ `uvx` のコマンドで `xlide` を定義していると、使われるのは片方だけで、プラグインのものは重複として外されます（Claude Code 2.1.331 で確認）。プロジェクトのほうは `"disabledMcpjsonServers": ["xlide"]` で無効にします。プラグインが有効な範囲では、サブエージェント（アナリスト）以外からの xlide の呼び出しは、プロジェクト自身の xlide サーバーへの呼び出しを含めて、フックがすべて拒否します。
+xlide-mcp を同じ `uvx` のコマンドで動かすサーバーが、ほかにも定義されていると、使われるのは片方だけで、プラグインのものは重複として外されます（`/mcp` に `plugin:workbook-intake:xlide` が出ません）。重複かどうかは、サーバーの名前ではなくコマンドで決まります（[mcp](https://code.claude.com/docs/en/mcp.md) の "Scope hierarchy and precedence"）。直し方は、そのサーバーのスコープで違います（2026-11-30、Claude Code 2.1.332 で、名前の違うサーバーで確かめました）。
+
+- project（プロジェクトの `.mcp.json`。親のフォルダのものも読まれます）: settings の `disabledMcpjsonServers` に、そのサーバーの名前を書きます（例: `"disabledMcpjsonServers": ["xlide"]`）。断ったサーバーは `/mcp` に出なくなり、プラグインのものが戻ります。
+- local と user（`~/.claude.json`。`claude mcp add` などで足したもの）: `disabledMcpjsonServers` は効きません。`/mcp` で切っても（Disable in this project）、プラグインのものは外れたままです。`claude mcp remove <名前> --scope <local か user>` で消します（local は、そのプロジェクトのフォルダで実行します）。user スコープは確かめていません。local と同じになるのは、ドキュメントからの見込みです。
+
+プラグインが有効な範囲では、サブエージェント（アナリスト）以外からの xlide の呼び出しは、名前によらず、ほかの xlide サーバーへの呼び出しを含めて、フックがすべて拒否します。
 
 <a name="uninstall"></a>
 
 ### プラグインを外す
 
-ほかの場所（別のプロジェクトや user スコープ）にもプラグインを入れたまま 1 か所だけ外すときは、手順 2 だけを行い、そのプロジェクトの `env` に足した `WORKBOOK_INTAKE_DIR` だけを消します。`disabledMcpjsonServers` の項目は残します。そのプロジェクトに[プロジェクトの xlide](#project-xlide)があると、項目を消した時点で、フックのないそのサーバーが、ほかの場所が使っている受取用フォルダを読めるようになるためです（ユーザー設定の拒否は MCP サーバーには効きません）。受取用フォルダとユーザー設定の拒否も、ほかの場所が使っています。最後の 1 か所を外すときは、次の手順をすべて行います。
+ほかの場所（別のプロジェクトや user スコープ）にもプラグインを入れたまま 1 か所だけ外すときは、手順 2 だけを行い、そのプロジェクトの `env` に足した `WORKBOOK_INTAKE_DIR` だけを消します。`disabledMcpjsonServers` の項目は残します。そのプロジェクトに[プロジェクトの xlide](#project-xlide)があると、項目を消した時点で、フックのないそのサーバーが、ほかの場所が使っている受取用フォルダを読めるようになるためです（ユーザー設定の拒否は MCP サーバーには効きません）。`claude mcp remove` で消したサーバーも、同じ理由で、ほかの場所が受取用フォルダを使っているあいだは足し直さないでください。受取用フォルダとユーザー設定の拒否も、ほかの場所が使っています。最後の 1 か所を外すときは、次の手順をすべて行います。
 
 1. Claude Code のセッションをすべて閉じてから、受取用フォルダ（ほかのフォルダも使っていたなら、そのすべて）を空にします。残すブックは、Claude Code を起動するフォルダとその下ではない場所に移します（フォルダの外のファイルは守られず、そこで起動したセッションは確認なしに読めます。[利用上の注意](#notes)の 7）。この後の手順でフックや拒否が外れても、守るファイルが残らないようにするためです。[プロジェクトの xlide](#project-xlide)は sandbox の外で動くので、それを無効にする設定を消した時点で、拒否が残っていてもフォルダのファイルを読めます。
 2. 入れたスコープを付けて外します。`--scope` を省くと `user` が対象になります（[plugin uninstall](https://code.claude.com/docs/en/plugins/cli-reference.md#plugin-uninstall)）。`local` スコープのときは、そのプロジェクトのフォルダで実行します。最後に入れていた場所から外すと、確認の記録も消えます（[利用上の注意](#notes)の 6）。残すときは `--keep-data` を付けます。
@@ -434,7 +439,7 @@ xlide を守るフックの拒否（`workbook-intake: <理由>`。必要なら�
 
 インストールの最後の確かめで、`/sandbox` の Overrides のタブの今の値が "Strict sandbox mode" でないときは、`allowUnsandboxedCommands: false` が読み込まれていないか、より優先される設定（managed settings や `--settings` など）が `true` にしています。選べない表示で、"Current setting" が "Allow unsandboxed fallback" なら、上位の設定が決めています。どちらでも、スキルの確かめは通ることがあります。直せないときは、このプラグインを使わないでください。`/sandbox` は対話のセッションでしか開けないので、`-p` や Agent SDK で使うときも、同じ settings で起動した対話のセッションで確かめます。
 
-`doctor.sh` の項目: `macos`（macOS ではない）、`uvx`（uv が PATH にない）、`python3`（Command Line Tools がない、またはその python が root の持ち物でない）、`sandbox_exec`（`/usr/bin/sandbox-exec` がない）、`intake_dir_valid`（受取用フォルダの指定を、フックが使えない: 絶対パスでない、`/` そのもの、`:` を含む、symlink、ディレクトリでない、実体が `/`。`~user` の形は使えない）、`bash_sandboxed`（Bash が sandbox の中で動いていない。sandbox が無効、または必須の設定がない）、`intake_dir_protected`（sandbox の中の Bash による受取用フォルダの一覧が、`Operation not permitted` で拒否されなかった。必須の設定がない、sandbox が無効、フォルダがない）。`bash_sandboxed` は、何かの Seatbelt の sandbox の中なら `ok` になり、Claude Code の sandbox とほかのものを見分けません。sandbox が効いていて、受取用フォルダの `denyRead` がなく、macOS のプライバシーの保護（書類のフォルダなど）が一覧を止めているときも、`intake_dir_protected` は `ok` になります。受取用フォルダをそのような保護される場所に置くときは、[必須の設定](#required-settings)の `denyRead` がそのフォルダに当たっていることを、settings で確かめてください。
+`doctor.sh` の項目: `macos`（macOS ではない）、`uvx`（uv が PATH にない）、`python3`（Command Line Tools がない、またはその python が root の持ち物でない）、`sandbox_exec`（`/usr/bin/sandbox-exec` がない）、`intake_dir_valid`（受取用フォルダの指定を、フックが使えない: 絶対パスでない、`/` そのもの、`:` を含む、symlink、ディレクトリでない、実体が `/`。`~user` の形は使えない）、`bash_sandboxed`（Bash が sandbox の中で動いていない。sandbox が無効、または必須の設定がない）、`intake_dir_protected`（sandbox の中の Bash による受取用フォルダの一覧が、`Operation not permitted` で拒否されなかった。必須の設定がない、sandbox が無効、フォルダがない）。`bash_sandboxed` は、何かの Seatbelt の sandbox の中なら `ok` になり、Claude Code の sandbox とほかのものを見分けません。sandbox が効いていて、受取用フォルダの `denyRead` がなく、macOS のプライバシーの保護（書類のフォルダなど）が一覧を止めているときも、`intake_dir_protected` は `ok` になります。そのあいだは、同じターミナルのアプリから動かした Command Line Tools の `python3`（フックが使うもの）も、フォルダのファイルを開けませんでした（2026-11-30、macOS 26.7.1。書類のフォルダの許可を求める画面で許可しなかったとき）。そのため、ブックは解析できない見込みです。受取用フォルダをそのような保護される場所に置くときは、[必須の設定](#required-settings)の `denyRead` がそのフォルダに当たっていることを、settings で確かめてください。
 
 xlide のツールが見えないときは、次の順に見ます。
 
@@ -442,7 +447,7 @@ xlide のツールが見えないときは、次の順に見ます。
 2. `/plugin` の Errors のタブで、プラグインの読み込みのエラーを見ます。
 3. 起動のしかたを見ます。`--safe-mode` では、プラグインも MCP のサーバーも読み込まれません。`--strict-mcp-config` ではプラグインのサーバーが外れ、`--disallowedTools` に `mcp__*` などを渡すと MCP のツールが外れます（[cli-reference](https://code.claude.com/docs/en/cli-reference.md)）。settings の `permissions.deny` に、MCP のツールやこのサーバーを名前だけで挙げた規則があるときも、同じように外れる見込みです（確かめていません）。
 4. 管理設定を見ます。`managed-mcp.json` があると、プラグインの MCP のサーバーは使えません。managed settings の `deniedMcpServers` に当たるサーバーと、`allowedMcpServers` があるときにそこに入っていないサーバーは、`/mcp` から消えます（[managed-mcp](https://code.claude.com/docs/en/managed-mcp.md)）。
-5. `/mcp` に、プラグインのもの（`plugin:workbook-intake:xlide`）がなく、名前が `xlide` だけのサーバーがあるなら、[プロジェクトの xlide](#project-xlide)を見てください。
+5. `/mcp` に、プラグインのもの（`plugin:workbook-intake:xlide`）がなく、名前によらず、xlide-mcp を同じ `uvx` のコマンドで動かすサーバーがあるなら、[プロジェクトの xlide](#project-xlide)を見てください。サーバーを選ぶと出る `Command` の行に、`uvx` と `xlide-mcp` があるものです（`--root` の既定の値は表示されません）。`/mcp` で切ったサーバー（`◯`）も当たります。
 
 スキルは AskUserQuestion で入力の確認を求めるので、AskUserQuestion が使えないセッション（`permissions.denyInsteadOfPrompting` が `true`、`--disallowedTools` で外した、など）では進められません。`--tools` は組み込みのツールを絞るので、そこに挙げなければ AskUserQuestion も外れる見込みです（確かめていません）。
 
