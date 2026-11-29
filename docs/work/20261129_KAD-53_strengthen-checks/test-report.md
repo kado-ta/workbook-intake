@@ -243,6 +243,18 @@ folder <作者の受取用フォルダの実体のパス>
 
 `/security-review` も行い、見つかった脆弱性はなかった（2026-11-30、`440d6e4..e9a42c4`）。
 
+<a name="recheck-after-review"></a>
+
+## レビューの直しの後の確かめ（R1〜R3）
+
+`doctor.sh` とスキルを直したので（D1・D3・D4）、計画の決まりに従い、T4 をやり直した。あわせて、Seatbelt のテストを通常のターミナルで動かした。2026-11-30、作者が通常のターミナルで、`e9a42c4` を `git clone -q --no-local` した複製（`$D2/repo`）で行った。その後の `cc25c52` と `ec4d08d` は README と試験記録だけを変える。
+
+- **R1（テスト）**: `WORKBOOK_INTAKE_REQUIRE_SANDBOX=1` で全体を動かし、388 件 OK、skipped なし、`exit=0`（`r1-tests.txt`）。次に、複製の `doctor.sh` の `elif [ "$ls_err" = "ls: $intake: Operation not permitted" ]; then` を `elif [ -n "$ls_err" ]; then`（`ls` が何で失敗しても sandbox の拒否とみなす退行）に変えて、`tests.test_doctor` を動かした（`r1-mutant.txt`）。失敗したのは `test_seatbelt_unprotected_folder_is_not_protected` の 3 つの場合（権限 0・名前に文言・ないフォルダ）だけで、`FAILED (failures=3)`。元の 5 つのテストは、この退行でも通った。戻した後の `git status --short` は何も出さなかった。
+- **R2（通る場合）**: `~/tmp/kad53-t4` に、プロジェクトの `env` で受取用フォルダを置き（[T4 の 2 回目](#t4-second)と同じ形）、`claude --plugin-dir "$D2/repo"` で起動した。`doctor.sh` は 7 つの `ok` と `folder` の行を出し、Read は `Error: File is in a directory that is denied by your permission settings.` で拒否され、`xlide_doctor` はフックが `workbook-intake: wrong_caller` で拒否した（`/export` の書き出しでは "Not run · permission denied" と、その理由）。agent teams はオフ。スキルはファイルの名前を尋ねるところまで進んだ。許可を求める画面は出なかった（作者）。
+- **R3（止まる場合）**: `~/tmp/kad53-t4b`（`env` なし。ユーザー設定のダミーの値になる）で起動した。`doctor.sh` は終了コード 1 で、`missing intake_dir_valid` と `missing intake_dir_protected` を出した（`ok bash_sandboxed`、`folder` の行なし）。スキルはその後、ほかのツールを 1 つも呼ばずにターンを終えた。返した文は「スキルの手順に従い、原因は調べていません（ほかのコマンドの実行も、ファイルや設定の読み取りもしていません）」。許可を求める画面は出なかった（作者）。[T4 の 1 回目](#t4-first)のような調べものは起きなかった。
+
+- 気づいたこと: `/export` で書き出した会話では、ツールの出力が "ctrl+o to expand" に畳まれる。言い換えのない記録には、画面から写した文のほうが向く。
+
 <a name="codex-1"></a>
 
 ## Codex のレビュー（1 回目）
