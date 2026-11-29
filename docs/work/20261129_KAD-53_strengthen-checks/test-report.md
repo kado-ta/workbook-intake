@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 created: 2026-11-30
 ---
 
@@ -202,6 +202,17 @@ folder <作者の受取用フォルダの実体のパス>
 - `xlide_doctor`: `Error: PreToolUse:mcp__plugin_workbook-intake_xlide__xlide_doctor hook error: workbook-intake: wrong_caller. See the README (Troubleshooting).`（貼られた出力に、許可の確認は出ていない）
 - agent teams はオフ（Agent ツールに `name`・`team_name` がない）。
 - スキルはファイルの名前を尋ねるところまで進み、作者はそこでやめた。
+
+<a name="after-pr"></a>
+
+## PR の後の確かめ
+
+2026-11-30、[kado-ta/workbook-intake#10](https://github.com/kado-ta/workbook-intake/pull/10)（`86af55b`）の CI。どちらのジョブも通った。
+
+- **macos**: macOS 26.7.2（25G332）。`WORKBOOK_INTAKE_REQUIRE_SANDBOX=1` で 388 件が OK、飛ばされたテストはなかった。`test_seatbelt_unprotected_folder_is_not_protected`・`test_protected_needs_bash_sandboxed`・`test_realpath_on_path_is_not_used`・`test_skill_step0_stop_ends_the_turn` も通った。Seatbelt のテストが通ったので、入れ子の `sandbox-exec` の文は、この版でも同じだったことになる。
+- **linux**: 388 件が OK（macOS だけのテストの 156 件は飛ばされる）。
+
+0.1.1 からの `claude plugin update` の後の確かめは、[設計の D8](design.md#d8) のとおり、Release の後に行う。
 
 <a name="differences"></a>
 
