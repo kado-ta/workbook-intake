@@ -121,6 +121,20 @@ class SkillTest(unittest.TestCase):
         self.assertTrue(stop)
         self.assertEqual(set(re.findall(r"`ok (\w+)`", stop[0])), items)
 
+    def test_skill_step0_stop_ends_the_turn(self):
+        # After a failed first check, a session went on to grep settings and ~/.zshrc for the
+        # cause (KAD-53 T4). With Bash possibly outside the sandbox, Step 0 must say, before
+        # its first stop, that stopping ends the turn without looking further.
+        paragraphs = self.text.split("\n\n")
+        rule = [i for i, p in enumerate(paragraphs) if p.startswith("Whenever this step says to stop")]
+        run = [i for i, p in enumerate(paragraphs) if "scripts/doctor.sh" in p]
+        self.assertTrue(rule)
+        self.assertLess(rule[0], run[0])
+        text = paragraphs[rule[0]]
+        for phrase in ("end your turn", "do not run other commands", "read files or settings",
+                       "run doctor.sh again"):
+            self.assertIn(phrase, text)
+
     def test_skill_hook_check_uses_prefix(self):
         paragraphs = self.text.split("\n\n")
         check = [p for p in paragraphs if "xlide_doctor" in p and "wrong_caller" in p]

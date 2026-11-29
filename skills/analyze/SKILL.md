@@ -11,6 +11,8 @@ Never read the workbook yourself: no Read, no `unzip`, no Python in Bash, and no
 
 ## Step 0: requirements
 
+Whenever this step says to stop, tell the person what it says and end your turn. To find the cause, do not run other commands, read files or settings, or run doctor.sh again, also not outside the sandbox: Bash may not be sandboxed when a check fails. The person fixes the setup and starts the skill again.
+
 Run:
 
 ```bash
