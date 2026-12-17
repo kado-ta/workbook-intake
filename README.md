@@ -149,6 +149,8 @@ These steps were checked with Claude Code 2.1.332 ([record](docs/work/20261128_d
    jq '.plugins["workbook-intake@workbook-intake"]' ~/.claude/plugins/installed_plugins.json
    ```
 
+   A record installed with `--scope local` in a git worktree (another working folder of the same repository, made with `git worktree add` or `claude -w`) may not be updated by step 4 and stay at the old version. When the author tried it on 2026-12-18 with Claude Code 2.1.351, one worktree's record stayed at 0.1.1 after the pin was moved to 0.1.2. When the step 4 command was run in that worktree folder, Claude Code said the plugin was already at the latest version, 0.1.2, and left the record unchanged. A session started in that worktree used the version of the record for the repository's main folder (the folder on the first line of `git worktree list`). The author checked the version it used from the marker that the session left in the `.in_use` folder of the plugin's cache. If the record for the main folder has the new version, you can leave records whose `projectPath` (the folder of the project you installed it in) is a worktree folder out of the step 5 check. What happens when the main folder has no record was not checked. Do not edit `installed_plugins.json` by hand. Do not run `claude plugin uninstall` in a worktree folder: like the step 4 command run there, it may act on the main folder's record. This was not checked.
+
 <a name="required-settings"></a>
 
 ### Required settings
