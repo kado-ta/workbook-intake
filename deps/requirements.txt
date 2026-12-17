@@ -3,5 +3,5 @@
 xlide-mcp==1.2.4
 pyopenvba==6.6.0
 pyofficeeditor==0.4.1
-pyvbaanalysis==3.0.3
+pyvbaanalysis==3.0.5
 mcp==2.3.0
