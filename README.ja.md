@@ -153,6 +153,8 @@ Claude Code 2.1.332 で確かめた手順です（[試験の記録](docs/work/20
    jq '.plugins["workbook-intake@workbook-intake"]' ~/.claude/plugins/installed_plugins.json
    ```
 
+   git の worktree（`git worktree add` や `claude -w` で作る、同じリポジトリの別の作業フォルダ）で `--scope local` で入れた記録は、手順 4 で更新されず、前の版のまま残ることがあります。2026-12-18 に作者が Claude Code 2.1.351 で試したとき、固定を 0.1.2 に動かした後も、1 つの worktree の記録が 0.1.1 のまま残りました。その worktree のフォルダで手順 4 のコマンドを実行すると、Claude Code は、プラグインがすでに最新の版の 0.1.2 だと表示し、記録を変えませんでした。その worktree で起動したセッションは、リポジトリの本体のフォルダ（`git worktree list` の 1 行目のフォルダ）の記録の版を使っていました。作者は、そのセッションがプラグインのキャッシュの `.in_use` フォルダに付けた印で、使った版を確かめました。本体のフォルダの記録が新しい版になっていれば、`projectPath`（入れたプロジェクトのフォルダ）が worktree のフォルダになっている記録は、手順 5 の確かめから外してかまいません。本体のフォルダに記録がないときの動きは、確かめていません。`installed_plugins.json` を手で編集しないでください。worktree のフォルダで `claude plugin uninstall` を実行しないでください。そこで実行した `claude plugin uninstall` も、手順 4 のコマンドと同じように、本体のフォルダの記録を対象にするおそれがあります。この点は確かめていません。
+
 <a name="required-settings"></a>
 
 ### 必須の設定
